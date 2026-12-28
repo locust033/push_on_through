@@ -1,2 +1,24 @@
-# push_on_through
-Para llevar registro de un cambio de vida
+# Push On
+
+App de gimnasio: sesión del día, ejercicios animados, descansos a pantalla completa, calendario, comida, agua, rachas y progreso. Funciona en el móvil y en el ordenador, también sin cobertura.
+
+**App:** https://locust033.github.io/push_on_through/
+
+En el iPhone: ábrela en Safari, Compartir, Añadir a pantalla de inicio.
+
+## Puesta en marcha
+
+1. **Web.** Settings → Pages → Deploy from a branch → `main` y `/ (root)`.
+2. **Entrar con Google.** En Google Cloud → APIs y servicios → Credenciales → tu cliente web, añade `https://locust033.github.io/push_on_through/` a los URI de redireccionamiento autorizados. Luego, en la app: Ajustes → Entrar y crear mis hojas.
+3. **Avisos.**
+   - Comparte la hoja «Push On · Datos de la app (privado)» como editor con el correo de tu cuenta de servicio (`client_email` del JSON).
+   - En Settings → Secrets and variables → Actions, crea `GOOGLE_SA` (el JSON de la cuenta de servicio) y `SHEET` (el enlace de esa hoja).
+   - En la app instalada: Ajustes → Activar avisos.
+
+## Dónde está cada cosa
+
+- `src/`: el código por partes. `python3 src/build.py` monta `index.html` y `sw.js`.
+- `src/data.js`: ejercicios, sesiones, semanas del plan y comidas.
+- `avisos/`: los recordatorios, que envía GitHub Actions cada 10 minutos.
+
+Este repositorio es público. Lo que apuntas en la app no está aquí: se guarda en tu dispositivo y en tu Google Sheet.

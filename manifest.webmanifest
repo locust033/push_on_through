@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Push On",
+  "short_name": "Push On",
+  "description": "Rutina, descansos, agua, comida y progreso",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c3e600",
+  "theme_color": "#eef6c8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
