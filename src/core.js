@@ -107,7 +107,7 @@ const RQ = encodeURIComponent;
 
 // ----- Hoja privada: una fila por día, gana lo último que se tocó -----
 async function createDb() {
-  const r = await gapi('', 'POST', { properties: { title: 'Push On · Datos de la app (privado)', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: [{ properties: { sheetId: 1, title: 'DATOS', gridProperties: { rowCount: 2000, columnCount: 2, frozenRowCount: 1 } } }, { properties: { sheetId: 2, title: 'AVISOS', gridProperties: { rowCount: 500, columnCount: 3 } } }] });
+  const r = await gapi('', 'POST', { properties: { title: 'Push On Through · Datos de la app (privado)', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: [{ properties: { sheetId: 1, title: 'DATOS', gridProperties: { rowCount: 2000, columnCount: 2, frozenRowCount: 1 } } }, { properties: { sheetId: 2, title: 'AVISOS', gridProperties: { rowCount: 500, columnCount: 3 } } }] });
   await gapi(`/${r.spreadsheetId}/values/${RQ('DATOS!A1:B1')}?valueInputOption=RAW`, 'PUT', { values: [['clave', 'datos']] });
   S.loc.db = r.spreadsheetId; for (const d in S.d) S.dirty['d:' + d] = 1; S.dirty.cfg = 1; if (Object.keys(S.tests).length) S.dirty.tests = 1; persist(true);
 }

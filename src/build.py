@@ -12,10 +12,10 @@ html = f'''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Push On">
+<meta name="apple-mobile-web-app-title" content="Push On Through">
 <meta name="theme-color" content="#eef6c8">
 <meta name="robots" content="noindex">
-<title>Push On</title>
+<title>Push On Through</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">

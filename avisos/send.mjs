@@ -1,4 +1,4 @@
-// Avisos de Push On. GitHub Actions lo ejecuta cada 10 minutos: mira la hoja privada y avisa solo si hace falta.
+// Avisos de Push On Through. GitHub Actions lo ejecuta cada 10 minutos: mira la hoja privada y avisa solo si hace falta.
 // Este repositorio es público y sus registros también: aquí nunca se imprime ningún dato personal.
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';

@@ -6,16 +6,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Push On">
+<meta name="apple-mobile-web-app-title" content="Push On Through">
 <meta name="theme-color" content="#eef6c8">
 <meta name="robots" content="noindex">
-<title>Push On</title>
+<title>Push On Through</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Push On. Un color manda en cada tema: el bloque de la sesión y el temporizador lo llevan entero; el resto calla.
+/* Push On Through. Un color manda en cada tema: el bloque de la sesión y el temporizador lo llevan entero; el resto calla.
    Letra: Archivo variable, ancha en los titulares y estrecha en los datos. Fredoka solo en el reloj redondo. */
 @font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 @font-face { font-family: Fredoka; src: url(fonts/fredoka.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
@@ -123,7 +123,7 @@ main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); min-width: 0; }
 @media (min-width: 640px) { .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero { min-height: 280px; } .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tiles:not(.three) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cd { min-height: 92px; } #sheet.on { align-items: center; justify-items: center; } .sbox { width: min(520px, 94vw); border-radius: var(--r); padding-bottom: 20px; } .sbox.small { width: min(400px, 94vw); } }
 /* ordenador */
 @media (min-width: 980px) {
-  .shell { display: grid; grid-template-columns: 214px minmax(0, 1fr); } .tabs { position: sticky; top: 0; height: 100dvh; flex-direction: column; border-top: 0; padding: 26px 14px; gap: 4px; background: var(--card); } .tabs .logo { display: block; font-size: 29px; font-weight: 900; font-stretch: 125%; line-height: .9; letter-spacing: -.03em; padding: 0 10px 22px; max-width: 4ch; } .tabs button { flex: none; display: flex; gap: 12px; font-size: 15.5px; padding: 11px 12px; } main { padding-bottom: 20px; } .page { padding: 26px 32px 40px; gap: 20px; }
+  .shell { display: grid; grid-template-columns: 214px minmax(0, 1fr); } .tabs { position: sticky; top: 0; height: 100dvh; flex-direction: column; border-top: 0; padding: 26px 14px; gap: 4px; background: var(--card); } .tabs .logo { display: block; font-size: 29px; font-weight: 900; font-stretch: 125%; line-height: .9; letter-spacing: -.03em; padding: 0 10px 22px; max-width: 7ch; } .tabs button { flex: none; display: flex; gap: 12px; font-size: 15.5px; padding: 11px 12px; } main { padding-bottom: 20px; } .page { padding: 26px 32px 40px; gap: 20px; }
   .hero-t { padding: 34px 0 34px 36px; } .hero { min-height: 330px; } .hero-f svg { width: 100%; margin: 0; } .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } .knee { grid-column: span 2; } .charts, .cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols2 { align-items: start; }
   .shead { margin: 0; border-radius: var(--r); padding: 16px 18px; } .sgrid { grid-template-columns: minmax(330px, 5fr) 7fr; gap: 22px; } .has-open .slist { display: grid; } .has-open .shead { display: flex; } .only-m { display: none; } .sdet { position: sticky; top: 20px; align-self: start; max-height: calc(100dvh - 40px); overflow: auto; } .exr.cur { box-shadow: 0 0 0 2.500px var(--accT); } .stage .fig { max-height: 38vh; }
   .cgrid2 { grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; } .cside { display: block; background: var(--card); border-radius: var(--r); padding: 18px; align-self: start; } .cd { min-height: 106px; } .cd .cl { display: block; font-size: 13.5px; font-weight: 680; color: var(--k); } .cd.k-rec .cl { color: var(--mute); } .cd.went .cl { color: #fff !important; } .cd { grid-template-rows: auto 1fr auto auto; } .sync:not(.s-auth):not(.s-err) span { display: inline; } .sync:not(.s-auth):not(.s-err) { width: auto; padding: 0 12px; } .cmon h1 { font-size: 30px; }
@@ -674,7 +674,7 @@ function statsValues() {
   const m0 = monday(T), wk = [0, 1, 2, 3, 4, 5, 6].map(i => addD(m0, i)), cw = W[W.length - 1] || { torso: 0, leg: 0, plan: 0 }, tot = W.reduce((s, w) => s + w.torso + w.leg, 0);
   let due = 0, went = 0; for (let d = C.start; d < T; d = addD(d, 1)) if (isGym(planOf(S.d, C, d).ses) && !day(d).skip) { due++; if (day(d).went || day(d).recovered) went++; } if (day(T).went && isGym(planOf(S.d, C, T).ses)) { due++; went++; }
   const l7 = [0, 1, 2, 3, 4, 5, 6].map(i => addD(T, -i)), wa = avg(l7.map(d => day(d).water || 0).filter(Boolean)), pa = avg(l7.map(d => foodSum(d)).filter(f => f.k > 800).map(f => f.p)), kn = Object.keys(S.d).filter(d => S.d[d].knee && d <= T).sort().pop();
-  put("'Resumen'!B2", [['PUSH ON']]); put("'Resumen'!J2", [['Actualizado ' + dOf(T).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })]]);
+  put("'Resumen'!B2", [['PUSH ON THROUGH']]); put("'Resumen'!J2", [['Actualizado ' + dOf(T).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })]]);
   const tiles = [['Racha', st.n, 'mejor: ' + st.best], ['Esta semana', `${cw.torso + cw.leg}/${cw.plan}`, 'sesiones'], ['Asistencia', due ? Math.round(went / due * 100) + '%' : '–', plural(tot, 'sesión', 'sesiones')], ['Agua', wa ? f1(wa / 1000) + ' L' : '–', 'media 7 días'], ['Proteína', pa ? Math.round(pa) + ' g' : '–', 'media 7 días'], ['Rodilla', kn ? KNEE[S.d[kn].knee] : '–', kn ? dOf(kn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '']];
   put("'Resumen'!B5:M7", [0, 1, 2].map(i => tiles.flatMap(t => [String(t[i]), '']))); put("'Resumen'!B9", [['Esta semana']]);
   put("'Resumen'!B10:H12", [WD.map((n, i) => n + ' ' + dOf(wk[i]).getDate()), wk.map(dayLabel), wk.map(footLabel)]);
@@ -696,7 +696,7 @@ let statT = null, statBusy = false;
 function queueStats(ms = 20000) { clearTimeout(statT); statT = setTimeout(() => pushStats().catch(e => console.warn('stats', e)), ms); }
 async function pushStats() { if (!C.stats || !ready() || statBusy) return; statBusy = true; try { await gapi(`/${C.stats}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() }); S.loc.statsAt = Date.now(); persist(); } finally { statBusy = false; } }
 async function createStats() {
-  const r = await gapi('', 'POST', { properties: { title: 'Push On · Estadísticas', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: statsSheets() }); const id = r.spreadsheetId, bad = [];
+  const r = await gapi('', 'POST', { properties: { title: 'Push On Through · Estadísticas', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: statsSheets() }); const id = r.spreadsheetId, bad = [];
   setCfg('stats', id);
   await gapi(`/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() });
   await gapi(`/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'USER_ENTERED', data: [...statsFormulas(), { range: "'Fuerza'!B5", values: [["='Cálculos'!O2"]] }] });
@@ -813,7 +813,7 @@ const RQ = encodeURIComponent;
 
 // ----- Hoja privada: una fila por día, gana lo último que se tocó -----
 async function createDb() {
-  const r = await gapi('', 'POST', { properties: { title: 'Push On · Datos de la app (privado)', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: [{ properties: { sheetId: 1, title: 'DATOS', gridProperties: { rowCount: 2000, columnCount: 2, frozenRowCount: 1 } } }, { properties: { sheetId: 2, title: 'AVISOS', gridProperties: { rowCount: 500, columnCount: 3 } } }] });
+  const r = await gapi('', 'POST', { properties: { title: 'Push On Through · Datos de la app (privado)', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: [{ properties: { sheetId: 1, title: 'DATOS', gridProperties: { rowCount: 2000, columnCount: 2, frozenRowCount: 1 } } }, { properties: { sheetId: 2, title: 'AVISOS', gridProperties: { rowCount: 500, columnCount: 3 } } }] });
   await gapi(`/${r.spreadsheetId}/values/${RQ('DATOS!A1:B1')}?valueInputOption=RAW`, 'PUT', { values: [['clave', 'datos']] });
   S.loc.db = r.spreadsheetId; for (const d in S.d) S.dirty['d:' + d] = 1; S.dirty.cfg = 1; if (Object.keys(S.tests).length) S.dirty.tests = 1; persist(true);
 }
@@ -1193,7 +1193,7 @@ let MAINP = null;
 function render(soft) {
   if (soft && document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const v = UI.test ? 'tests' : UI.ses ? 'ses' : UI.tab, t = S.loc.timer;
-  $('#app').innerHTML = `<div class="shell v-${v}"><nav class="tabs" aria-label="Secciones"><p class="logo">Push On</p>${TABS.map(([k, n, i]) => `<button data-act="tab" data-v="${k}" class="${UI.tab === k && !UI.ses && !UI.test ? 'on' : ''}" ${UI.tab === k ? 'aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('')}</nav><main>${VIEWS[v]()}</main></div>${t && !T.el ? `<button class="t-chip" data-act="tOpen">${I.clock}<b>${mmss(tLeft())}</b><span>${t.kind === 'rest' ? 'Descanso' : 'En marcha'}</span></button>` : ''}`;
+  $('#app').innerHTML = `<div class="shell v-${v}"><nav class="tabs" aria-label="Secciones"><p class="logo">Push On Through</p>${TABS.map(([k, n, i]) => `<button data-act="tab" data-v="${k}" class="${UI.tab === k && !UI.ses && !UI.test ? 'on' : ''}" ${UI.tab === k ? 'aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('')}</nav><main>${VIEWS[v]()}</main></div>${t && !T.el ? `<button class="t-chip" data-act="tOpen">${I.clock}<b>${mmss(tLeft())}</b><span>${t.kind === 'rest' ? 'Descanso' : 'En marcha'}</span></button>` : ''}`;
   runFigs();
 }
 function runFigs() {
@@ -1253,7 +1253,7 @@ const A = {
   theme(e) { setCfg('theme', e.dataset.v); applyTheme(); render(); }, mode(e) { setCfg('mode', e.dataset.v); applyTheme(); render(); }, shape(e) { setCfg('shape', e.dataset.v); applyTheme(); render(); }, phDel(e) { const a = [...C.phrases]; a.splice(+e.dataset.i, 1); setCfg('phrases', a); render(); }, showK() { setCfg('showK', !C.showK); render(); }, remOn() { setCfg('rem', { ...C.rem, on: !C.rem.on }); render(); }, wOn() { setCfg('rem', { ...C.rem, wOn: !C.rem.wOn }); render(); }, wkFoot(e) { const n = +e.dataset.v; setCfg('foot', C.foot.includes(n) ? C.foot.filter(q => q !== n) : [...C.foot, n]); render(); },
   syncTap() { if (!S.loc.db) return A.tab({ dataset: { v: 'ajustes' } }); if (!ready()) return signIn(false); sync(); }, syncNow: () => { sync(); queueStats(500); }, gIn: () => signIn(false), gOut: signOut,
   gStart() { S.loc.want = 'create'; persist(true); signIn(false); }, async mkStats() { if (!ready()) return signIn(false); toast('Creando la hoja, tarda unos segundos…'); try { await createStats(); toast('Hoja creada'); } catch (x) { SYNC.msg = errTxt(x); } render(); },
-  async cpLink() { const u = `${location.origin}${location.pathname}?db=${S.loc.db}`; try { if (navigator.share && /iphone|ipad|android/i.test(navigator.userAgent)) await navigator.share({ title: 'Push On', url: u }); else { await navigator.clipboard.writeText(u); toast('Enlace copiado. Ábrelo en el otro dispositivo'); } } catch (x) { if (x.name !== 'AbortError') openSheet(`<h2>Enlace para otro dispositivo</h2><input readonly value="${esc(u)}">`); } },
+  async cpLink() { const u = `${location.origin}${location.pathname}?db=${S.loc.db}`; try { if (navigator.share && /iphone|ipad|android/i.test(navigator.userAgent)) await navigator.share({ title: 'Push On Through', url: u }); else { await navigator.clipboard.writeText(u); toast('Enlace copiado. Ábrelo en el otro dispositivo'); } } catch (x) { if (x.name !== 'AbortError') openSheet(`<h2>Enlace para otro dispositivo</h2><input readonly value="${esc(u)}">`); } },
   pushOn() { const perm = Notification.requestPermission(); UI.pushMsg = 'Activando…'; render(); enablePush(perm).then(() => { UI.pushMsg = ''; toast('Avisos activados'); }).catch(x => { UI.pushMsg = x.code ? errTxt(x) : x.msg || String(x.message || x); }).finally(() => render()); }, async pushTest() { const r = await navigator.serviceWorker.ready; r.showNotification('Tu botella te echa de menos', { body: 'Llevas 1,2 L. Un trago y seguimos.', icon: 'icons/icon-192.png', tag: 'test' }); },
   export() { const b = new Blob([JSON.stringify({ app: 'push-on', d: S.d, t: S.t, cfg: S.cfg, ct: S.ct, tests: S.tests, tt: S.tt })], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `push-on-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
 };
@@ -1279,7 +1279,7 @@ document.addEventListener('change', ev => { const e = ev.target, k = e.dataset.c
   if (k === 'statEx') { UI.ex = e.value; render(); } if (k === 'kg') { const v = num(e.value); setDay(today(), 'kg', v && v > 25 && v < 250 ? v : ''); render(); } if (['water', 'waterPlus', 'kLo', 'kHi'].includes(k)) { const v = num(e.value.replace(/\./g, '')), L_ = { water: [1000, 5000], waterPlus: [0, 2000], kLo: [1800, 4500], kHi: [1800, 5000] }[k]; if (v != null && v >= L_[0] && v <= L_[1]) setCfg(k, v); else { e.value = C[k] || { kLo: 2600, kHi: 2850 }[k]; toast(`Pon un número entre ${f0(L_[0])} y ${f0(L_[1])}`); } }
   if (k === 'mr' || k === 'mh') { const d = dp.dataset.d; setDay(d, 'match', { ...day(d).match, [k === 'mr' ? 'r' : 'h']: e.value }); render(true); }
   if (k === 'moveTo' && e.value) { const d = dp.dataset.d, to = e.value, a = planOf(S.d, C, d).ses, b = planOf(S.d, C, to).ses; setDay(to, 'plan', a); setDay(d, 'plan', isGym(b) ? b : 'rest'); reDay(d); toast(`${SES[a].n}, el ${WDL[dow(to)]}`); }
-  if (k === 'import' && e.files[0]) e.files[0].text().then(t => { const j = JSON.parse(t); if (j.app !== 'push-on') throw 0; for (const d in j.d) if (/^\d{4}-\d\d-\d\d$/.test(d)) { S.d[d] = S.d[d] || {}; S.t[d] = S.t[d] || {}; merge(S.d[d], S.t[d], j.d[d], (j.t || {})[d] || {}); S.dirty['d:' + d] = 1; } merge(S.cfg, S.ct, j.cfg || {}, j.ct || {}); for (const k2 in j.tt || {}) { const [d, id] = k2.split('|'); if ((S.tt[k2] || 0) < j.tt[k2]) { (S.tests[d] = S.tests[d] || {})[id] = (j.tests[d] || {})[id]; S.tt[k2] = j.tt[k2]; S.dirty.tests = 1; } } S.dirty.cfg = 1; refreshC(); persist(true); applyTheme(); render(); queueSync(); toast('Copia restaurada'); }).catch(() => toast('Ese archivo no es una copia de Push On')); });
+  if (k === 'import' && e.files[0]) e.files[0].text().then(t => { const j = JSON.parse(t); if (j.app !== 'push-on') throw 0; for (const d in j.d) if (/^\d{4}-\d\d-\d\d$/.test(d)) { S.d[d] = S.d[d] || {}; S.t[d] = S.t[d] || {}; merge(S.d[d], S.t[d], j.d[d], (j.t || {})[d] || {}); S.dirty['d:' + d] = 1; } merge(S.cfg, S.ct, j.cfg || {}, j.ct || {}); for (const k2 in j.tt || {}) { const [d, id] = k2.split('|'); if ((S.tt[k2] || 0) < j.tt[k2]) { (S.tests[d] = S.tests[d] || {})[id] = (j.tests[d] || {})[id]; S.tt[k2] = j.tt[k2]; S.dirty.tests = 1; } } S.dirty.cfg = 1; refreshC(); persist(true); applyTheme(); render(); queueSync(); toast('Copia restaurada'); }).catch(() => toast('Ese archivo no es una copia de Push On Through')); });
 document.addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.set) ev.target.select(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (T.game) closeGame(); else if (T.el) A.tMin(); else if (UI.sheet) closeSheet(); } if (ev.key === 'Tab' && UI.sheet) { const f = [...document.querySelectorAll('.sbox button,.sbox input,.sbox select,.sbox a,.sbox summary')].filter(q => !q.disabled && q.offsetParent); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (ev.shiftKey && (document.activeElement === a || document.activeElement.classList.contains('sbox'))) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } } });
 addEventListener('popstate', () => { if (T.el) return A.tMin(); if (UI.sheet) return closeSheet(); if (UI.test || UI.ses) { if (UI.open && !matchMedia('(min-width: 980px)').matches) { UI.open = null; history.pushState({ ses: 1 }, ''); } else { UI.ses = null; UI.test = null; UI.open = null; } UI.edit = false; render(); } });

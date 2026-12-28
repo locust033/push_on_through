@@ -135,7 +135,7 @@ function statsValues() {
   const m0 = monday(T), wk = [0, 1, 2, 3, 4, 5, 6].map(i => addD(m0, i)), cw = W[W.length - 1] || { torso: 0, leg: 0, plan: 0 }, tot = W.reduce((s, w) => s + w.torso + w.leg, 0);
   let due = 0, went = 0; for (let d = C.start; d < T; d = addD(d, 1)) if (isGym(planOf(S.d, C, d).ses) && !day(d).skip) { due++; if (day(d).went || day(d).recovered) went++; } if (day(T).went && isGym(planOf(S.d, C, T).ses)) { due++; went++; }
   const l7 = [0, 1, 2, 3, 4, 5, 6].map(i => addD(T, -i)), wa = avg(l7.map(d => day(d).water || 0).filter(Boolean)), pa = avg(l7.map(d => foodSum(d)).filter(f => f.k > 800).map(f => f.p)), kn = Object.keys(S.d).filter(d => S.d[d].knee && d <= T).sort().pop();
-  put("'Resumen'!B2", [['PUSH ON']]); put("'Resumen'!J2", [['Actualizado ' + dOf(T).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })]]);
+  put("'Resumen'!B2", [['PUSH ON THROUGH']]); put("'Resumen'!J2", [['Actualizado ' + dOf(T).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })]]);
   const tiles = [['Racha', st.n, 'mejor: ' + st.best], ['Esta semana', `${cw.torso + cw.leg}/${cw.plan}`, 'sesiones'], ['Asistencia', due ? Math.round(went / due * 100) + '%' : '–', plural(tot, 'sesión', 'sesiones')], ['Agua', wa ? f1(wa / 1000) + ' L' : '–', 'media 7 días'], ['Proteína', pa ? Math.round(pa) + ' g' : '–', 'media 7 días'], ['Rodilla', kn ? KNEE[S.d[kn].knee] : '–', kn ? dOf(kn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '']];
   put("'Resumen'!B5:M7", [0, 1, 2].map(i => tiles.flatMap(t => [String(t[i]), '']))); put("'Resumen'!B9", [['Esta semana']]);
   put("'Resumen'!B10:H12", [WD.map((n, i) => n + ' ' + dOf(wk[i]).getDate()), wk.map(dayLabel), wk.map(footLabel)]);
@@ -157,7 +157,7 @@ let statT = null, statBusy = false;
 function queueStats(ms = 20000) { clearTimeout(statT); statT = setTimeout(() => pushStats().catch(e => console.warn('stats', e)), ms); }
 async function pushStats() { if (!C.stats || !ready() || statBusy) return; statBusy = true; try { await gapi(`/${C.stats}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() }); S.loc.statsAt = Date.now(); persist(); } finally { statBusy = false; } }
 async function createStats() {
-  const r = await gapi('', 'POST', { properties: { title: 'Push On · Estadísticas', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: statsSheets() }); const id = r.spreadsheetId, bad = [];
+  const r = await gapi('', 'POST', { properties: { title: 'Push On Through · Estadísticas', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: statsSheets() }); const id = r.spreadsheetId, bad = [];
   setCfg('stats', id);
   await gapi(`/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() });
   await gapi(`/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'USER_ENTERED', data: [...statsFormulas(), { range: "'Fuerza'!B5", values: [["='Cálculos'!O2"]] }] });

@@ -1,4 +1,4 @@
-# Push On
+# Push On Through
 
 App de gimnasio: sesión del día, ejercicios animados, descansos a pantalla completa, calendario, comida, agua, rachas y progreso. Funciona en el móvil y en el ordenador, también sin cobertura.
 
@@ -11,7 +11,7 @@ En el iPhone: ábrela en Safari, Compartir, Añadir a pantalla de inicio.
 1. **Web.** Settings → Pages → Deploy from a branch → `main` y `/ (root)`.
 2. **Entrar con Google.** En Google Cloud → APIs y servicios → Credenciales → tu cliente web, añade `https://locust033.github.io/push_on_through/` a los URI de redireccionamiento autorizados. Luego, en la app: Ajustes → Entrar y crear mis hojas.
 3. **Avisos.**
-   - Comparte la hoja «Push On · Datos de la app (privado)» como editor con el correo de tu cuenta de servicio (`client_email` del JSON).
+   - Comparte la hoja «Push On Through · Datos de la app (privado)» como editor con el correo de tu cuenta de servicio (`client_email` del JSON).
    - En Settings → Secrets and variables → Actions, crea `GOOGLE_SA` (el JSON de la cuenta de servicio) y `SHEET` (el enlace de esa hoja).
    - En la app instalada: Ajustes → Activar avisos.
 
