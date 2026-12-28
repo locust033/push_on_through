@@ -122,7 +122,7 @@ const TIPS = {
   eve: ['Mañana hay partido: hoy carga de hidratos.'],
 };
 
-const DEFAULT_PHRASES = ['Push on through', 'Apunta al cielo y llegarás a las estrellas', 'There might not always be a way out, but there is always a new start'];
+const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start'];
 const CHALLENGES = { leg: ['bici', 'plancha', 'mov'], torso: ['brazos', 'plancha', 'bici'], rec: ['bici', 'mov', 'plancha'] };
 const CHAL = { bici: ['Bici suave', '10 min a ritmo de charla'], plancha: ['Plancha', '3 × 40 s'], brazos: ['Brazos extra', '2 series de curl y 2 de tríceps'], mov: ['Movilidad', '8 min de cadera y tobillo'] };
 

@@ -326,6 +326,8 @@ function maybeAsk() { const d = today(), p = planOf(S.d, C, d); if (UI.sheet || 
 let shownDay = today(), hid = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); persist(true); if (Object.keys(S.dirty).length && ready()) sync(); return; } if (T.el) { awake(true); T.last = -1; T.col = ''; loopTimer(); } if (shownDay !== today()) { shownDay = today(); UI.calDay = null; UI.food = null; render(true); } if (Date.now() - hid > 60e3) { if (S.loc.db && ready()) sync(); maybeAsk(); } });
 async function boot() {
+  // Una sola vez: si ya habías tocado tus frases, la antigua en español pasa a inglés
+  if (!S.loc.en) { S.loc.en = 1; const es = 'Apunta al cielo y llegarás a las estrellas'; if (S.cfg.phrases && S.cfg.phrases.includes(es)) setCfg('phrases', S.cfg.phrases.map(p => p === es ? DEFAULT_PHRASES[1] : p)); persist(); }
   applyTheme(); const q = new URLSearchParams(location.search), db = sheetId(q.get('db') || ''), got = captureRedirect(); if (location.search) history.replaceState(null, '', location.pathname);
   if (q.get('ir') === 'comida' || q.get('ir') === 'hoy') UI.tab = q.get('ir');
   render(); if (S.loc.timer) { if (tLeft() > 0 || S.loc.timer.pause != null) openTimer(); else endTimer(false); }
