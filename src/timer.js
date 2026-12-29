@@ -64,9 +64,9 @@ function loopTimer() {
     const st = C.timer.style, txt = mmss(left), num = el.querySelector('.t-num'); num.className = 't-num s-' + st + (s <= 10 ? ' last' : '') + (txt.length > 3 ? ' long' : '') + (txt[0] === '1' ? ' one' : '');
     num.innerHTML = st === 'digital' ? digital(txt) : st === 'analogico' ? analog(s, t.total) + `<span class="t-small">${txt}</span>` : st === 'redondo' ? `<svg viewBox="0 0 200 200" class="t-ring" aria-hidden="true"><circle cx="100" cy="100" r="92" class="r0"/><circle cx="100" cy="100" r="92" class="r1" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, left / t.total * 100))} 100"/></svg><span>${txt}</span>` : `<span>${txt}</span>`;
     if (!first && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const q = num.querySelector('span:not(.t-small)') || num.firstElementChild; q.animate([{ transform: `scale(${s <= 10 ? 1.28 : 1.05})` }, { transform: 'scale(1)' }], { duration: s <= 10 ? 420 : 240, easing: 'cubic-bezier(.2,.9,.3,1.3)' }); }
-    el.querySelector('.t-kind').textContent = { rest: 'Descanso', work: 'Aguanta', free: 'Temporizador' }[t.kind];
+    el.querySelector('.t-kind').textContent = { rest: 'Descanso', work: 'Aguanta', swap: 'Cambia de lado', free: 'Temporizador' }[t.kind];
     el.querySelector('.t-next').textContent = t.next ? 'Luego: ' + t.next : ''; el.querySelector('.t-pause').textContent = t.pause != null ? 'Seguir' : 'Pausa';
-    el.querySelector('.t-sip').hidden = !t.sip; el.querySelector('[data-act=tBored]').hidden = t.kind === 'work';
+    el.querySelector('.t-sip').hidden = !t.sip; el.querySelector('[data-act=tBored]').hidden = t.kind === 'work' || t.kind === 'swap';
     const ph = el.querySelector('.t-phr'); ph.textContent = C.timer.phr && C.phrases.length ? C.phrases[(T.phr + Math.floor((t.total - s) / 25)) % C.phrases.length] : '';
     if (!first && t.pause == null && s > 0 && s <= 3) beep(660);
   }
@@ -77,7 +77,13 @@ function endTimer(rang) {
   const t = S.loc.timer; if (!t) return; const late = (Date.now() - t.end) / 1000; S.loc.timer = null; persist(true); cancelAnimationFrame(T.raf);
   if (rang && late < 4) { beep(990, .16); beep(1320, .3, .17); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) {} }
   if (rang && T.game && T.el) return freeze(t);
-  closeTimerEl(); applyTheme(); if (t.done && rang) finishTimed(t.done, t.total); render(); if (rang && t.kind === 'rest' && late < 60) toast('¡A por la siguiente!');
+  closeTimerEl(); applyTheme(); const w = t.done;
+  if (w && w.sec && late < 60) {
+    if (t.kind === 'swap') return startWork({ ...w, side: 2 });
+    if (rang && w.side === 1) return startTimer(8, { kind: 'swap', next: `${EX[w.id].n}, el otro lado`, done: w });
+  }
+  if (w && w.went && rang) { finishTimed(w); if (late < 60 && UI.ses && UI.ses.d === w.d && UI.open && curEx().i && curEx().i.id === w.id) { render(); return afterSet(); } }
+  render(); if (rang && t.kind === 'rest' && late < 60) toast('¡A por la siguiente!');
 }
 // Se acaba el descanso en mitad de una partida: todo se congela en gris y toca volver
 const BACK = ['Back to work', 'Time to lift', 'Break’s over'];

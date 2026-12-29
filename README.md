@@ -17,7 +17,7 @@ En el iPhone: ábrela en Safari, Compartir, Añadir a pantalla de inicio.
 
 ## Versiones
 
-Van en `src/versiones.js` y se ven en Ajustes. Cada cambio que se note sube el segundo número (v0.4, v0.5…). La v1.0 llegará cuando la app convenza.
+Van en `src/versiones.js`. En la app solo sale el número, al final de Ajustes. Cada cambio que se note sube el segundo número (v0.4, v0.5…). La v1.0 llegará cuando la app convenza.
 
 Los textos de la app no usan género para hablar de quien la usa.
 

@@ -14,11 +14,11 @@ const EX = {
   sideplank: { n: 'Plancha lateral', a: 'sideplank', g: 'Core', s: 2, r: [30, 40], u: 's', d: 45, one: 1, bw: 1, cue: ['Cuerpo en línea', 'Cadera arriba'], alt: ['pallof'], yt: 'plancha lateral técnica' },
 
   bench: { n: 'Press de banca', a: 'bench', g: 'Pecho', s: 4, r: [5, 6], d: 150, tp: [3, 1, 1], inc: 2.5, cue: ['Escápulas juntas', 'Barra a la parte baja del pecho', 'Pies firmes'], alt: ['dbbench', 'pushup'], yt: 'press de banca técnica' },
-  dbbench: { n: 'Press de banca con mancuernas', a: 'dbbench', g: 'Pecho', s: 4, r: [8, 10], d: 120, tp: [3, 1, 1], inc: 2, cue: ['Codos a unos 45°', 'Baja controlando'], alt: ['bench', 'pushup'], yt: 'press banca mancuernas técnica' },
+  dbbench: { n: 'Press de banca con mancuernas', a: 'dbbench', g: 'Pecho', s: 4, r: [8, 10], d: 120, tp: [3, 1, 1], inc: 1, cue: ['Codos a unos 45°', 'Baja controlando'], alt: ['bench', 'pushup'], yt: 'press banca mancuernas técnica' },
   pushup: { n: 'Flexiones', a: 'pushup', g: 'Pecho', s: 3, r: [8, 15], d: 90, tp: [3, 0, 1], bw: 1, cue: ['Cuerpo recto', 'Apoya las rodillas si hace falta'], alt: ['dbbench'], yt: 'flexiones técnica' },
-  csrow: { n: 'Remo con pecho apoyado', a: 'csrow', g: 'Espalda', s: 3, r: [8, 8], d: 120, tp: [3, 1, 1], inc: 2, cue: ['Tira con los codos', 'Pecho pegado al banco'], alt: ['dbrow', 'cablerow'], yt: 'remo con pecho apoyado mancuernas' },
+  csrow: { n: 'Remo con pecho apoyado', a: 'csrow', g: 'Espalda', s: 3, r: [8, 8], d: 120, tp: [3, 1, 1], inc: 1, cue: ['Tira con los codos', 'Pecho pegado al banco'], alt: ['dbrow', 'cablerow'], yt: 'remo con pecho apoyado mancuernas' },
   dbrow: { n: 'Remo con mancuerna', a: 'dbrow', g: 'Espalda', s: 3, r: [8, 10], d: 90, tp: [3, 1, 1], one: 1, inc: 2, cue: ['Espalda plana', 'Codo hacia la cadera'], alt: ['csrow', 'cablerow'], yt: 'remo con mancuerna técnica' },
-  dbpress: { n: 'Press de hombro con mancuernas', a: 'dbpress', g: 'Hombro', s: 3, r: [8, 8], d: 120, tp: [3, 0, 1], inc: 2, cue: ['Espalda apoyada y abdomen firme', 'Codos algo por delante'], alt: ['latraise'], yt: 'press de hombro mancuernas sentado' },
+  dbpress: { n: 'Press de hombro con mancuernas', a: 'dbpress', g: 'Hombro', s: 3, r: [8, 8], d: 120, tp: [3, 0, 1], inc: 1, cue: ['Espalda apoyada y abdomen firme', 'Codos algo por delante'], alt: ['latraise'], yt: 'press de hombro mancuernas sentado' },
   pulldown: { n: 'Jalón al pecho', a: 'pulldown', g: 'Espalda', s: 3, r: [10, 10], d: 90, tp: [3, 1, 1], inc: 2.5, cue: ['Baja los hombros primero', 'Barra a la clavícula'], alt: ['pullup', 'cablerow'], yt: 'jalón al pecho técnica' },
   latraise: { n: 'Elevaciones laterales', a: 'latraise', g: 'Hombro', s: 3, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Sube hasta la altura del hombro', 'Sin balanceo'], alt: ['facepull'], yt: 'elevaciones laterales técnica' },
   ezcurl: { n: 'Curl de bíceps con barra Z', a: 'ezcurl', g: 'Bíceps', s: 3, r: [8, 10], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos quietos', 'No eches la espalda atrás'], alt: ['hammer', 'inclcurl'], yt: 'curl barra z técnica' },
@@ -35,11 +35,11 @@ const EX = {
   chair1: { n: 'Levantarse de silla a una pierna', a: 'chair1', g: 'Cuádriceps', s: 2, r: [10, 22], d: 90, tp: [3, 0, 1], one: 1, bw: 1, cue: ['Para 2 repeticiones antes del fallo', 'Objetivo: más de 22 con cada pierna'], alt: ['stepup'], yt: 'single leg sit to stand' },
 
   pullup: { n: 'Dominadas asistidas', a: 'pullup', g: 'Espalda', s: 4, r: [5, 8], d: 120, tp: [3, 1, 1], inc: -2.5, cue: ['Con goma o máquina', 'Pecho hacia la barra'], alt: ['pulldown'], yt: 'dominadas asistidas técnica' },
-  incline: { n: 'Press inclinado con mancuernas', a: 'incline', g: 'Pecho', s: 3, r: [8, 10], d: 120, tp: [3, 1, 1], inc: 2, cue: ['Banco a unos 30°', 'Escápulas juntas'], alt: ['dbbench', 'pushup'], yt: 'press inclinado mancuernas técnica' },
+  incline: { n: 'Press inclinado con mancuernas', a: 'incline', g: 'Pecho', s: 3, r: [8, 10], d: 120, tp: [3, 1, 1], inc: 1, cue: ['Banco a unos 30°', 'Escápulas juntas'], alt: ['dbbench', 'pushup'], yt: 'press inclinado mancuernas técnica' },
   cablerow: { n: 'Remo en polea baja', a: 'cablerow', g: 'Espalda', s: 3, r: [10, 10], d: 90, tp: [3, 1, 1], inc: 2.5, cue: ['Tronco quieto', 'Aprieta las escápulas'], alt: ['csrow', 'dbrow'], yt: 'remo en polea baja técnica' },
   facepull: { n: 'Pájaros o face pull', a: 'facepull', g: 'Hombro', s: 3, r: [15, 15], d: 60, tp: [2, 1, 1], inc: 1, cue: ['Lleva las manos a las orejas', 'Codos altos'], alt: ['latraise'], yt: 'face pull técnica' },
   inclcurl: { n: 'Curl inclinado', a: 'inclcurl', g: 'Bíceps', s: 3, r: [10, 10], d: 75, tp: [3, 1, 1], inc: 1, ss: 'A', cue: ['Brazos colgando atrás', 'Codos quietos'], alt: ['ezcurl', 'hammer'], yt: 'curl inclinado mancuernas' },
-  skull: { n: 'Press francés', a: 'skull', g: 'Tríceps', s: 3, r: [10, 10], d: 75, tp: [3, 0, 1], inc: 1, ss: 'A', cue: ['Baja hacia la frente', 'Codos cerrados'], alt: ['pushdown', 'ohtri'], yt: 'press francés técnica' },
+  skull: { n: 'Press francés con mancuernas', a: 'skull', g: 'Tríceps', s: 3, r: [10, 10], d: 75, tp: [3, 0, 1], inc: 1, ss: 'A', cue: ['Baja hacia la frente', 'Codos cerrados'], alt: ['pushdown', 'ohtri'], yt: 'press francés con mancuernas técnica' },
   hammer: { n: 'Curl martillo', a: 'hammer', g: 'Bíceps', s: 2, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, ss: 'B', cue: ['Pulgares arriba', 'Sin balanceo'], alt: ['ezcurl'], yt: 'curl martillo técnica' },
   pushdown: { n: 'Tríceps en polea', a: 'pushdown', g: 'Tríceps', s: 2, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, ss: 'B', cue: ['Codos pegados al cuerpo', 'Estira del todo'], alt: ['ohtri', 'skull'], yt: 'tríceps en polea técnica' },
   pallof: { n: 'Press Pallof', a: 'pallof', g: 'Core', s: 2, r: [10, 10], d: 45, tp: [1, 1, 1], one: 1, inc: 1, cue: ['La polea queda a tu lado', 'No dejes que te gire'], alt: ['sideplank'], yt: 'press pallof técnica' },
@@ -64,7 +64,7 @@ const EX = {
 // Sesiones. 'J' = bloque de saltos de la semana
 const SES = {
   legA: { n: 'Pierna A', k: 'leg', sub: 'Cuádriceps y saltos', ex: ['J', 'squat', 'legpress1', 'legext', 'legcurl', 'calf1', 'sideplank'], min: 75 },
-  pushA: { n: 'Torso A', k: 'torso', sub: 'Pecho, hombro y brazos', ex: ['bench', 'csrow', 'dbpress', 'pulldown', 'latraise', 'ezcurl', 'ohtri'], min: 70 },
+  pushA: { n: 'Torso A', k: 'torso', sub: 'Pecho, hombro y brazos', ex: ['dbbench', 'csrow', 'dbpress', 'pulldown', 'latraise', 'ezcurl', 'ohtri'], min: 70 },
   legB: { n: 'Pierna B', k: 'leg', sub: 'Isquios, glúteo y saltos', ex: ['J', 'rdl', 'bulgarian', 'hipthrust', 'nordic', 'copen', 'chair1'], min: 75 },
   pullB: { n: 'Torso B', k: 'torso', sub: 'Espalda, hombro y brazos', ex: ['pullup', 'incline', 'cablerow', 'latraise', 'facepull', 'inclcurl', 'skull', 'hammer', 'pushdown', 'pallof'], min: 75 },
   rec: { n: 'Recuperación', k: 'rec', sub: 'Bici, movilidad y equilibrio', ex: ['bike', 'mobhip', 'mobankle', 'bal1'], min: 30 },
@@ -128,6 +128,48 @@ const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach th
 const CHALLENGES = { leg: ['bici', 'plancha', 'mov'], torso: ['brazos', 'plancha', 'bici'], rec: ['bici', 'mov', 'plancha'] };
 const CHAL = { bici: ['Bici suave', '10 min a ritmo de charla'], plancha: ['Plancha', '3 × 40 s'], brazos: ['Brazos extra', '2 series de curl y 2 de tríceps'], mov: ['Movilidad', '8 min de cadera y tobillo'] };
 
+// ===== OBJETIVOS: VOLUMEN, EQUILIBRADO Y DEFINICIÓN =====
+// De dónde salen los números (consultado en diciembre de 2026):
+// · Series: 10 o más por músculo y semana; por encima de 18 a 20 casi no suma (ACSM 2026, 137 revisiones; Pelland 2024, 67 estudios).
+// · Carga: del 30 al 100 % del máximo crece parecido si la serie se acerca al fallo; para fuerza, 80 % o más (ACSM 2026).
+// · Descanso: más de 60 s da una pequeña ventaja; a partir de 90 s ya no se ven diferencias claras (Singer 2024). En básicos, algo más para no perder repeticiones.
+// · Fallo: cuanto más cerca, más músculo, pero no hace falta llegar; 1 a 3 en reserva (Robinson 2024; ACSM 2026).
+// · Mismo peso en todas las series: pirámides y series descendentes no ganan con el mismo trabajo (Angleri 2017; Sødal 2023).
+// · Comida: superávit pequeño, porque subir más rápido añade sobre todo grasa (Helms 2023). Un déficit de unas 500 kcal frena el músculo (Murphy 2022). Proteína, 1,6 g/kg o más (Morton 2018).
+// · Agua: depende de lo que se suda, no del objetivo; por eso cambia poco (EFSA 2010; ACSM 2007).
+// rest: descanso por tipo de ejercicio. B básico pesado de pierna · C varios músculos a la vez · A un solo músculo
+const STYLES = {
+  volumen: { n: 'Volumen', t: 'Ganar músculo sin acumular mucha grasa', k: [2600, 2850], prot: [140, 145], water: 2200, plus: 600, rest: { B: 150, C: 120, A: 90 }, add: { legB: ['calfpress'] } },
+  equilibrado: { n: 'Equilibrado', t: 'Fuerza y músculo, manteniendo el peso', k: [2450, 2700], prot: [140, 145], water: 2200, plus: 500, rest: { B: 180, C: 120, A: 75 } },
+  definicion: { n: 'Definición', t: 'Perder algo de grasa sin perder músculo', k: [2250, 2500], prot: [145, 150], water: 2400, plus: 500, rest: { B: 120, C: 90, A: 75 }, r: { B: [6, 8], C: [8, 12], A: [12, 15] } },
+};
+const styleId = cfg => STYLES[cfg.goal] ? cfg.goal : 'volumen';
+const styleOf = cfg => STYLES[styleId(cfg)];
+// Por ejercicio: tipo · kilos para empezar (unas 10 repeticiones dejando 3 en reserva) · cómo se cuentan los kilos · series y repeticiones en volumen
+const RX = {
+  squat: ['B', 30, 'b', [4, 8, 10]], goblet: ['C', 14, 'u', [4, 10, 12]], legpress1: ['C', 20, 'q', [3, 10, 12]], legpress2: ['C', 50, 'p', [4, 10, 12]], legext: ['A', 10, 'q', [4, 12, 15]], legcurl: ['A', 20, 'p', [4, 10, 12]], calf1: ['A', 4, 'u', [4, 12, 15]], calfpress: ['A', 40, 'p', [3, 12, 15]],
+  rdl: ['B', 30, 'b', [4, 8, 10]], bulgarian: ['C', 6, 'm', [3, 8, 12]], stepup: ['C', 6, 'm', [3, 10, 12]], hipthrust: ['C', 40, 'b', [4, 8, 12]],
+  bench: ['C', 15, 'b', [4, 8, 10]], dbbench: ['C', 6, 'm', [4, 8, 12]], incline: ['C', 5, 'm', [3, 8, 12]], csrow: ['C', 6, 'm', [3, 8, 12]], dbrow: ['C', 8, 'u', [3, 8, 12]], cablerow: ['C', 15, 'p', [3, 10, 12]], pulldown: ['C', 15, 'p', [3, 8, 12]], pullup: ['C', 40, 'h', [4, 6, 10]], dbpress: ['C', 4, 'm', [3, 8, 12]],
+  latraise: ['A', 2, 'm', [3, 12, 15]], facepull: ['A', 5, 'p', [3, 12, 15]], ezcurl: ['A', 8, 'b', [4, 8, 12]], inclcurl: ['A', 3, 'm', [3, 10, 12]], hammer: ['A', 4, 'm', [3, 10, 15]], ohtri: ['A', 5, 'p', [4, 10, 15]], skull: ['A', 3, 'm', [3, 10, 12]], pushdown: ['A', 7.5, 'p', [3, 10, 15]], pallof: ['A', 5, 'p', [2, 10, 12]],
+};
+const KG_AS = { b: 'Kilos en total, con la barra. La larga pesa 20 kg; la Z, unos 8', m: 'Kilos de cada mancuerna', u: 'Kilos de la mancuerna', p: 'Kilos que marca la máquina', q: 'Kilos que marca la máquina, los mismos con cada pierna', h: 'Kilos de ayuda de la máquina: cuantos menos, más difícil' };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Receta de un ejercicio según el objetivo y los retoques de Ajustes
+function rx(cfg, id) {
+  const e = EX[id], q = RX[id], st = styleOf(cfg); if (!q || id === 'pallof') return { s: e.s, r: e.r, d: e.d };
+  const vol = styleId(cfg) === 'volumen'; return { s: clamp((vol ? q[3][0] : e.s) + (cfg.setAdj || 0), 1, 6), r: vol ? [q[3][1], q[3][2]] : st.r ? st.r[q[0]] : e.r, d: clamp(st.rest[q[0]] + (cfg.restAdj || 0), 60, 300) };
+}
+// El descanso también mira la carga: con mucho peso (6 repeticiones o menos) 30 s más; con poco (15 o más), 15 s menos
+function restFor(cfg, id, reps) { const q = rx(cfg, id); if (!RX[id] || !reps || id === 'pallof') return q.d; return reps <= 6 && q.r[0] > 6 ? q.d + 30 : reps >= 15 ? Math.max(60, q.d - 15) : q.d; }
+const roundTo = (v, inc) => { const i = Math.abs(inc) || 1; return Math.max(i, Math.round(v / i) * i); };
+// Kilos para empezar, ajustados a las repeticiones que tocan
+function startKg(cfg, id) { const q = RX[id], e = EX[id]; if (!q) return null; if (q[2] === 'h') return q[1]; const r = rx(cfg, id).r, m = (r[0] + r[1]) / 2; return roundTo(q[1] * (1 + 13 / 30) / (1 + (m + 3) / 30), 'pq'.includes(q[2]) ? 2.5 : e.inc); }
+// Minutos de una lista de ejercicios: calentar, hacer las series y descansar (en las superseries se descansa una vez por pareja)
+function minsOf(list) {
+  let t = 600; list.forEach((i, n) => { const e = EX[i.id], rep = e.tp ? e.tp[0] + e.tp[1] + e.tp[2] : 4, nx = list[n + 1], pair = e.ss && nx && EX[nx.id].ss === e.ss; t += i.s * ((e.u ? (i.r[0] + i.r[1]) / 2 : (i.r[0] + i.r[1]) / 2 * rep) * (e.one ? 2 : 1) + (pair ? 10 : i.d)); });
+  return Math.round(t / 300) * 5;
+}
+
 // ===== LÓGICA DEL PLAN (la usan la app y los avisos) =====
 const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dOf = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -135,7 +177,7 @@ const addD = (s, n) => { const d = dOf(s); d.setDate(d.getDate() + n); return is
 const dow = s => dOf(s).getDay();
 const monday = s => addD(s, -((dow(s) + 6) % 7));
 const diffD = (a, b) => Math.round((dOf(b) - dOf(a)) / 864e5);
-const CFG0 = { start: PLAN_START, week: { 1: 'legA', 2: 'pushA', 3: 'rest', 4: 'legB', 5: 'rest', 6: 'pullB', 0: 'rec' }, foot: [2, 3, 5], shifts: [], water: 2200, waterPlus: 500,
+const CFG0 = { start: PLAN_START, week: { 1: 'legA', 2: 'pushA', 3: 'rest', 4: 'legB', 5: 'rest', 6: 'pullB', 0: 'rec' }, foot: [2, 3, 5], shifts: [], goal: 'volumen', setAdj: 0, restAdj: 0, water: null, waterPlus: null, kLo: null, kHi: null,
   rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30' } };
 // Motivo de no ir ('rodilla' es el nombre antiguo de 'lesion')
 const skipOf = x => !x || x.went ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '';
@@ -151,14 +193,25 @@ function weekNo(cfg, date) { let n = Math.floor(diffD(monday(cfg.start), monday(
 const weekOf = (cfg, date) => { const n = weekNo(cfg, date); return n < 1 ? { ...WEEKS[0], no: 1 } : n <= WEEKS.length ? { ...WEEKS[n - 1], no: n } : { ...WEEK_KEEP, no: n }; };
 // Lo que de verdad hay ese día: si no vas por enfermedad o lesión, no cuenta ni el gimnasio ni el fútbol
 const loadOf = (D, cfg, date) => { const p = planOf(D, cfg, date), s = skipOf(D[date]); return s ? { p, s, gym: false, foot: false, match: false } : { p, s, gym: isGym(p.ses), foot: p.foot, match: !!p.match }; };
+const waterBase = cfg => cfg.water ?? styleOf(cfg).water;
 // Agua: base, más un extra si entrenas y otro si es doble sesión. Con una enfermedad también conviene beber más.
-function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0); return cfg.water + (n || l.s === 'enferma' ? cfg.waterPlus : 0) + (n > 1 ? 300 : 0); }
+function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0); return waterBase(cfg) + (n || l.s === 'enferma' ? cfg.waterPlus ?? styleOf(cfg).plus : 0) + (n > 1 ? 300 : 0); }
 const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol'].filter(Boolean); return l.s === 'enferma' ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ') : 'Día sin entreno'; };
+const kBase = (cfg, keep) => { const k = STYLES[keep ? 'equilibrado' : styleId(cfg)].k; return [cfg.kLo ?? k[0], cfg.kHi ?? k[1]]; };
+// Las raciones de las ideas se ajustan al objetivo: más o menos pan, arroz, pasta, patata, aceite…
+const PER_G = { avena: [3.7, .13], pan: [2.6, .09], arroz: [3.5, .07], pasta: [3.5, .12], patata: [.75, .02], lentejas: [3.4, .24], aceite: [9, 0], nueces: [6.5, .15] };
+function portion(cfg, it) {
+  const f = clamp(1 - (2600 - kBase(cfg)[0]) / 1250, .6, 1.35); if (Math.abs(f - 1) < .02) return it; let k = it[1], p = it[2];
+  const txt = it[3].replace(/(\d+) g de (avena|pan|arroz|pasta|patata|lentejas|aceite|nueces)/g, (m, g, w) => { const n = g > 60 ? Math.round(g * f / 10) * 10 : g > 20 ? Math.round(g * f / 5) * 5 : Math.max(5, Math.round(g * f)); k += (n - g) * PER_G[w][0]; p += (n - g) * PER_G[w][1]; return `${n} g de ${w}`; });
+  return [it[0], Math.round(k), Math.round(p), txt];
+}
 function kcalOf(D, cfg, date) {
-  const l = loadOf(D, cfg, date), eve = !!planOf(D, cfg, addD(date, 1)).match, base = cfg.kLo || 2600;
+  const l = loadOf(D, cfg, date), eve = !!planOf(D, cfg, addD(date, 1)).match;
   const kind = l.s === 'enferma' ? 'sick' : l.s === 'lesion' ? 'hurt' : l.match ? 'match' : eve ? 'eve' : l.gym && l.foot ? 'double' : l.foot && dow(date) === 3 ? 'cardio' : l.gym ? 'gym' : l.foot ? 'foot' : 'rest';
-  const hi = ['match', 'eve', 'double', 'cardio'].includes(kind), mid = hi ? cfg.kHi || 2850 : ['rest', 'sick', 'hurt'].includes(kind) ? base - 150 : base;
-  return { kind, hi, mid, lo: mid - (kind === 'sick' ? 450 : 150), up: mid + 150, prot: hi ? 145 : 140, why: { sick: 'Enfermedad', hurt: 'Lesión', match: 'Partido', eve: 'Víspera de partido', double: 'Gimnasio y fútbol', cardio: 'Fútbol con cardio', gym: 'Gimnasio', foot: 'Fútbol suave', rest: 'Sin entreno' }[kind] };
+  // Con enfermedad, lesión o partido no se recorta, aunque el objetivo sea definir
+  const cut = styleId(cfg) === 'definicion' && ['sick', 'hurt', 'match', 'eve'].includes(kind), [kl, kh] = kBase(cfg, cut), st = styleOf(cfg);
+  const hi = ['match', 'eve', 'double', 'cardio'].includes(kind), mid = hi ? kh : ['rest', 'sick', 'hurt'].includes(kind) ? kl - 150 : kl;
+  return { kind, hi, mid, lo: mid - (kind === 'sick' ? 450 : 150), up: mid + 150, prot: st.prot[hi ? 1 : 0], why: { sick: 'Enfermedad', hurt: 'Lesión', match: 'Partido', eve: 'Víspera de partido', double: 'Gimnasio y fútbol', cardio: 'Fútbol con cardio', gym: 'Gimnasio', foot: 'Fútbol suave', rest: 'Sin entreno' }[kind] };
 }
 // Compara la semana con la semana tipo: cuánto cambian comida y agua si hay más o menos fútbol
 function weekShift(D, cfg, date) {
@@ -190,13 +243,15 @@ function habitStreak(D, cfg, today, okFn) {
 function dayExercises(D, cfg, date, ses, noJumps) {
   const S0 = SES[ses], w = weekOf(cfg, date), x = D[date] || {}, sw = x.swap || {}, out = [];
   const testDay = w.test && dow(date) === 1 && ses === 'legA';
-  for (const id of S0.ex) {
-    if (id === 'J') { if (noJumps || testDay) continue; if (w.half && ses === 'legB') continue; for (const [j, s, r] of w.j) out.push({ id: j, s: s || EX[j].s, r: r ? [r, r] : EX[j].r }); continue; }
-    const rid = sw[id] && EX[sw[id]] ? sw[id] : id, e = EX[rid]; let s = e.s;
+  for (const id of [...S0.ex, ...(w.no > 1 && (styleOf(cfg).add || {})[ses] || [])]) {
+    if (id === 'J') { if (noJumps || testDay) continue; if (w.half && ses === 'legB') continue; for (const [j, s, r] of w.j) out.push({ id: j, s: s || EX[j].s, r: r ? [r, r] : EX[j].r, d: EX[j].d }); continue; }
+    const rid = sw[id] && EX[sw[id]] ? sw[id] : id, e = EX[rid], q = rx(cfg, rid); let s = q.s;
+    // La primera semana es para encontrar los pesos: las series extra del volumen entran a partir de la segunda
+    if (w.no === 1) s = Math.min(s, e.s);
     if (S0.k !== 'rec') { if (w.half) s = Math.max(1, Math.ceil(s / 2)); else if (w.cut || testDay) s = Math.max(1, s - 1); }
-    out.push({ id: rid, base: id, s, r: e.r });
+    out.push({ id: rid, base: id, s, r: q.r, d: q.d });
   }
   if (x.order) { const ix = i => { const k = x.order.indexOf(i.base || i.id); return k < 0 ? 99 : k; }; out.sort((a, b) => ix(a) - ix(b)); }
   return { list: out, w, testDay };
 }
-if (typeof module !== 'undefined') module.exports = { EX, SES, skipOf, weekShift, planOf, isGym, waterGoal, kcalOf, streakOf, habitStreak, weekOf, weekNo, dayExercises, CFG0, addD, dow, isoD, monday, diffD };
+if (typeof module !== 'undefined') module.exports = { EX, RX, STYLES, styleId, styleOf, rx, restFor, startKg, minsOf, portion, waterBase, MENU, SES, skipOf, weekShift, planOf, isGym, waterGoal, kcalOf, streakOf, habitStreak, weekOf, weekNo, dayExercises, CFG0, addD, dow, isoD, monday, diffD };

@@ -152,8 +152,8 @@ function statsValues() {
   put("'Rodilla'!B11:O24", [h1, h2, ...TESTS.map(t => { const row = [t.n, t.ok ? 'Sí' : t.min ? '> ' + t.min : (t.ge ? '≥ ' : '> ') + t.thr + '%']; for (let i = 0; i < 4; i++) { const v = td[i] && S.tests[td[i]][t.id], q = testRes(t, v); if (t.ok) row.push('', '', v == null ? '' : v ? 'Sí' : 'No'); else row.push(num(v && v.i) ?? '', num(v && v.d) ?? '', q.done ? (t.min ? (q.pass ? 'Sí' : 'No') : Math.round(q.sym)) : ''); } return row; })]);
   put("'Rodilla'!R13:R24", TESTS.map(t => [t.thr ? (t.ge ? t.thr - 1 : t.thr) : '']));
   put("'Comida'!B2", [['Comida']]); put("'Comida'!B22:F22", [['Fecha', 'kcal', 'Orientativo', 'Proteína', 'Agua (L)']]); put("'Comida'!H22:L22", [['Fecha', 'Momento', 'Qué', 'kcal', 'Prot.']]); block('Comida', 23, 2, comida.slice(-30), 5, 370); block('Comida', 23, 8, log.reverse(), 5, 370);
-  const w = weekOf(C, T); put("'Plan'!B2", [['Plan']]);
-  [['legA', 5, 2], ['pushA', 5, 7], ['legB', 18, 2], ['pullB', 18, 7]].forEach(([s, r, c]) => { const dn = [1, 2, 3, 4, 5, 6, 0].find(i => C.week[i] === s); const L = dayExercises({}, C, T, s).list; block('Plan', r, c, [[SES[s].n + (dn != null ? ' · ' + ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][dn] : ''), 'Series', 'Reps', 'Descanso'], ...L.map(i => [EX[i.id].n, i.s, (i.r[0] === i.r[1] ? i.r[0] : i.r[0] + '–' + i.r[1]) + (EX[i.id].u ? ' s' : ''), EX[i.id].d + ' s'])], 4, 12); });
+  const w = weekOf(C, T); put("'Plan'!B2", [['Plan · ' + styleOf(C).n]]);
+  [['legA', 5, 2], ['pushA', 5, 7], ['legB', 18, 2], ['pullB', 18, 7]].forEach(([s, r, c]) => { const dn = [1, 2, 3, 4, 5, 6, 0].find(i => C.week[i] === s); const L = dayExercises({}, C, T, s).list; block('Plan', r, c, [[SES[s].n + (dn != null ? ' · ' + ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][dn] : ''), 'Series', 'Reps', 'Descanso'], ...L.map(i => [EX[i.id].n, i.s, (i.r[0] === i.r[1] ? i.r[0] : i.r[0] + '–' + i.r[1]) + (EX[i.id].u ? ' s' : ''), i.d + ' s'])], 4, 12); });
   return out;
 }
 let statT = null, statBusy = false;

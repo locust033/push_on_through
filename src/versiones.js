@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.8', '2026-12-29', ['Tres objetivos: volumen, equilibrado y definición. Cambian series, repeticiones, descansos, kilos, comida y agua', 'Kilos de partida en todos los ejercicios', 'El descanso arranca solo al marcar una serie']],
   ['0.7', '2026-12-29', ['Temporizador más limpio: todo se cambia desde una ruedecita', 'La franja de la hora se tiñe del mismo color']],
   ['0.6', '2026-12-29', ['Modo prueba: una sesión de mentira que no cuenta ni se guarda']],
   ['0.5', '2026-12-29', ['Si acaba el descanso mientras juegas, la partida se congela: back to work', 'La partida se guarda para el siguiente descanso']],

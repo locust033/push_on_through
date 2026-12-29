@@ -1,7 +1,7 @@
 // ===== ESTADO =====
 // Todo se guarda en el móvil y, si entras con Google, en tu hoja privada. El código no lleva datos personales.
 const LS_KEY = 'pushon-v1', AUTH_KEY = 'pushon-auth', STATE_KEY = 'pushon-oauth', SILENT_FAIL = 'pushon-silent-fail';
-const CFG_UI = { theme: 'lima', mode: 'auto', shape: 'round', accent: '#8a3ffc', timer: { style: 'redondo', pal: 'arco', phr: true, sound: true }, phrases: DEFAULT_PHRASES.slice(), leg: '', spot: {}, foods: [], showK: true, auto: false, yt: {}, stats: '', phys: 0, game: 'salta' };
+const CFG_UI = { theme: 'lima', mode: 'auto', shape: 'round', accent: '#8a3ffc', timer: { style: 'redondo', pal: 'arco', phr: true, sound: true }, phrases: DEFAULT_PHRASES.slice(), leg: '', spot: {}, foods: [], showK: true, autoRest: true, yt: {}, stats: '', phys: 0, game: 'salta' };
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 let S = { d: {}, t: {}, cfg: {}, ct: {}, tests: {}, tt: {}, dirty: {}, loc: { db: '', best: {}, timer: null, asked: 0 } };
 { const raw = ls.get(LS_KEY); if (raw && raw.d) S = { ...S, ...raw, loc: { ...S.loc, ...raw.loc } }; }
@@ -28,12 +28,16 @@ const e1rm = (kg, reps) => kg && reps ? kg * (1 + Math.min(reps, 12) / 30) : nul
 const setsOf = (d, id) => ((day(d).log || {})[id] || []).filter(x => x && x.ok);
 // Última vez que se hizo un ejercicio antes de un día
 function lastLog(id, before) { const ds = Object.keys(S.d).filter(d => d < before && setsOf(d, id).length).sort(); const d = ds[ds.length - 1]; return d ? { d, sets: setsOf(d, id) } : null; }
-// Propuesta: si se completaron todas las series en el tope de repeticiones, sube
+// Propuesta de peso. Sin historial, uno orientativo. Con historial: si llegaste al tope en todas las series, sube; si te quedaste lejos del mínimo
+// (o has cambiado de objetivo y tocan más repeticiones), baja lo justo.
 function suggest(id, before) {
-  const e = EX[id], l = lastLog(id, before); if (!l || e.bw) return l ? { kg: null, l } : null;
-  const kg = Math.max(...l.sets.map(x => +x.kg || 0)); if (!kg) return { kg: null, l };
-  const top = l.sets.length >= Math.min(e.s, 2) && l.sets.every(x => +x.r >= e.r[1]);
-  return { kg: top && kneeState(before) === 'g' ? kg + e.inc : kg, up: top && kneeState(before) === 'g', l };
+  const e = EX[id], l = lastLog(id, before), q = rx(C, id); if (e.bw) return l ? { kg: null, l } : null; if (!l) return { kg: startKg(C, id), first: true };
+  const help = RX[id] && RX[id][2] === 'h', ks = l.sets.map(x => +x.kg || 0).filter(Boolean); if (!ks.length) return { kg: startKg(C, id), l };
+  const kg = help ? Math.min(...ks) : Math.max(...ks), rs = l.sets.filter(x => +x.kg === kg).map(x => +x.r || 0), m = avg(rs), top = l.sets.length >= Math.min(q.s, 2) && l.sets.every(x => +x.r >= q.r[1]), good = kneeState(before) === 'g', inc = Math.abs(e.inc);
+  if (help) { const n = top && good ? Math.max(0, kg - inc) : m < q.r[0] - 1.5 ? kg + inc : kg; return { kg: n, up: n < kg, down: n > kg, l }; }
+  const fit = Math.floor(kg * (1 + (m + 2) / 30) / (1 + ((q.r[0] + q.r[1]) / 2 + 2) / 30) / inc) * inc;
+  const n = top ? (good ? Math.max(kg + inc, m > q.r[1] + 3 ? fit : 0) : kg) : m < q.r[0] - 1.5 ? Math.max(inc, Math.min(kg, fit)) : kg;
+  return { kg: n, up: n > kg, down: n < kg, l };
 }
 // Rodilla: manda lo peor de los dos últimos días
 function kneeState(d) { const v = [0, -1].map(i => day(addD(d, i)).knee).filter(Boolean); return v.includes('r') ? 'r' : v.includes('a') ? 'a' : 'g'; }
