@@ -1,7 +1,7 @@
 // ===== ESTADO =====
 // Todo se guarda en el móvil y, si entras con Google, en tu hoja privada. El código no lleva datos personales.
 const LS_KEY = 'pushon-v1', AUTH_KEY = 'pushon-auth', STATE_KEY = 'pushon-oauth', SILENT_FAIL = 'pushon-silent-fail';
-const CFG_UI = { theme: 'lima', mode: 'auto', shape: 'round', accent: '#8a3ffc', timer: { style: 'redondo', dyn: true, pal: 'arco', solid: '#00a99d', mine: ['#e4002b', '#ffc400', '#0091e6'], own: [], phr: true, sound: true }, phrases: DEFAULT_PHRASES.slice(), leg: '', spot: {}, music: null, foods: [], showK: true, autoRest: true, hrUrl: '', sip: 150, rmInc: 2.5, strLen: 'n', strOff: [], yt: {}, stats: '', phys: 0, game: 'salta' };
+const CFG_UI = { theme: 'lima', mode: 'auto', shape: 'round', accent: '#8a3ffc', timer: { style: 'redondo', dyn: true, pal: 'arco', solid: '#00a99d', mine: ['#e4002b', '#ffc400', '#0091e6'], own: [], phr: true, sound: true }, phrases: DEFAULT_PHRASES.slice(), leg: '', spot: {}, music: null, foods: [], showK: true, autoRest: true, hrUrl: '', sip: 150, rmInc: 2.5, strLen: 'n', strOff: [], lcaS: 2, lcaOff: {}, emsMin: 10, yt: {}, stats: '', phys: 0, game: 'salta' };
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 let S = { d: {}, t: {}, cfg: {}, ct: {}, tests: {}, tt: {}, dirty: {}, loc: { db: '', best: {}, timer: null, asked: 0 } };
 { const raw = ls.get(LS_KEY); if (raw && raw.d) S = { ...S, ...raw, loc: { ...S.loc, ...raw.loc } }; }
@@ -19,6 +19,7 @@ function setTest(date, id, val) { (S.tests[date] = S.tests[date] || {})[id] = va
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : null; };
 const f1 = n => n == null ? '' : (Math.round(n * 10) / 10).toLocaleString('es-ES');
+const fL = ml => (Math.round((+ml || 0) / 10) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2 }); // agua: de ml a litros, siempre con dos decimales
 const f0 = n => n == null ? '' : Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' });
 const plural = (n, a, b) => `${f0(n)} ${n === 1 ? a : b}`;
 
@@ -134,7 +135,7 @@ const canSilent = () => AUTH.ever && S.loc.db && navigator.onLine !== false && D
 // El permiso de Google dura una hora. Se renueva solo al abrir o volver a la app, o cuando llevas un rato sin tocarla; nunca en mitad de una sesión.
 let renewing = false, lastAct = 0;
 const netOk = () => fetch('manifest.webmanifest?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then(r => r.ok).catch(() => false);
-const inUse = () => UI.ses || UI.test || UI.sheet || T.el || S.loc.timer || document.hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
+const inUse = () => UI.ses || UI.test || UI.lca || UI.sheet || T.el || S.loc.timer || document.hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
 const setSt = s => { SYNC.st = s; paintSync(); return false; };
 async function renew() {
   if (!S.loc.db || ready() || renewing || DEMO) return false;

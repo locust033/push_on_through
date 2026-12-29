@@ -63,7 +63,7 @@ function statsFormat() {
   gym.forEach((x, i) => { const q = 9 + i * 3; g.calendarioColor.push(cf([x], `=LEFT(B${q};5)="Torso"`, G.torsoL), cf([x], `=LEFT(B${q};6)="Pierna"`, G.legL), cf([x], `=RIGHT(B${q};1)="✗"`, G.bad), cf([x], `=AND(LEFT(B${q};5)="Torso";RIGHT(B${q};1)="✓")`, G.torso, G.white, true), cf([x], `=AND(LEFT(B${q};6)="Pierna";RIGHT(B${q};1)="✓")`, G.leg, G.white, true), cf([fut[i]], `=LEFT(B${q + 1};6)="Fútbol"`, G.footL), cf([fut[i]], `=LEFT(B${q + 1};7)="Partido"`, G.foot, G.white, true), cf([nums[i]], `=B${q - 1}=TODAY()`, G.mid, G.ink, true), cf([nums[i]], `=MONTH(B${q - 1})<>MONTH($A$5+10)`, G.white, '#c9d1d8')); });
   g.calendarioColor.push(fmt(R('cal', 5, 1, 5, 1), { fg: G.white, z: 6, nf: { type: 'DATE', pattern: 'd' } }));
   // Fuerza
-  const N1 = { type: 'NUMBER', pattern: '0.#' };
+  const N1 = { type: 'NUMBER', pattern: '0.#' }, N2 = { type: 'NUMBER', pattern: '0.00' };
   g.fuerza = [...HEAD('fue', 13), colW('fue', 2, 6, 88), colW('fue', 7, 7, 26), colW('fue', 8, 8, 270), colW('fue', 9, 12, 82), rowH('fue', 5, 5, 34), mrg(R('fue', 5, 2, 5, 6)), fmt(R('fue', 5, 2, 5, 6), { bg: G.torsoL, b: true, z: 13, al: 'CENTER' }), TH('fue', 23, 2, 6), TH('fue', 23, 8, 12, G.torso), rowH('fue', 23, 23, 28), fmt(R('fue', 24, 2, 400, 2), { nf: DATEF, al: 'CENTER' }), fmt(R('fue', 24, 3, 400, 6), { al: 'CENTER', nf: N1 }), fmt(R('fue', 24, 9, 80, 11), { al: 'CENTER', nf: N1 }), fmt(R('fue', 24, 12, 80, 12), { al: 'CENTER', nf: DATEF }), fmt(R('fue', 24, 11, 80, 11), { b: true })];
   g.fuerzaMenu = [drop(R('fue', 5, 2, 5, 2), { type: 'ONE_OF_RANGE', values: [{ userEnteredValue: "='Cálculos'!$O$2:$O$60" }] })];
   g.fuerzaGraf = [chart('fue', 7, 2, 1064, 310, 'Fuerza estimada (1RM), en kg', 'LINE', R('fue', 23, 2, 123, 2), [[R('fue', 23, 5, 123, 5), G.torso]])];
@@ -90,6 +90,8 @@ function statsFormat() {
   const sr = [R('ser', 2, 2, 8000, 2)]; g.seriesColor = [cf(sr, '=LEFT(B2;5)="Torso"', G.torsoL), cf(sr, '=LEFT(B2;6)="Pierna"', G.legL)];
   // Añadido después: colores de enfermedad, lesión y reto
   g.v2 = [cf(d4, '=D2="Con reto"', G.mid), cf(d4, '=D2="Enfermedad"', '#cfe3ff'), cf(d4, '=D2="Lesión"', G.bad), cf(wk, '=RIGHT(B11;10)="Enfermedad"', '#cfe3ff', G.ink, true), cf(wk, '=RIGHT(B11;6)="Lesión"', '#e4001c', G.white, true)];
+  // El agua, con dos decimales
+  g.v4 = [fmt(R('dias', 2, 8, 3000, 8), { nf: N2 }), fmt(R('com', 23, 6, 400, 6), { nf: N2 })];
   gym.forEach((x, i) => { const q = 9 + i * 3; g.v2.push(cf([x], `=RIGHT(B${q};10)="Enfermedad"`, '#cfe3ff', G.ink, true), cf([x], `=RIGHT(B${q};6)="Lesión"`, '#e4001c', G.white, true)); });
   g.calc = [8, 19, 23].map(x => fmt(C9(2, x, 3000, x), { nf: { type: 'DATE', pattern: 'd mmm' } })).concat([fmt(C9(2, 2, 3000, 2), { nf: DATEF })]);
   return g;
@@ -139,7 +141,7 @@ function statsValues() {
   let due = 0, went = 0; for (let d = C.start; d < T; d = addD(d, 1)) if (isGym(planOf(S.d, C, d).ses) && !day(d).skip) { due++; if (day(d).went || day(d).recovered) went++; } if (day(T).went && isGym(planOf(S.d, C, T).ses)) { due++; went++; }
   const l7 = [0, 1, 2, 3, 4, 5, 6].map(i => addD(T, -i)), wa = avg(l7.map(d => day(d).water || 0).filter(Boolean)), pa = avg(l7.map(d => foodSum(d)).filter(f => f.k > 800).map(f => f.p)), kn = Object.keys(S.d).filter(d => S.d[d].knee && d <= T).sort().pop();
   put("'Resumen'!B2", [['PUSH ON THROUGH']]); put("'Resumen'!J2", [['Actualizado ' + dOf(T).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })]]);
-  const tiles = [['Racha', st.n, 'mejor: ' + st.best], ['Esta semana', `${cw.torso + cw.leg}/${cw.plan}`, 'sesiones'], ['Asistencia', due ? Math.round(went / due * 100) + '%' : '–', plural(tot, 'sesión', 'sesiones')], ['Agua', wa ? f1(wa / 1000) + ' L' : '–', 'media 7 días'], ['Proteína', pa ? Math.round(pa) + ' g' : '–', 'media 7 días'], ['Rodilla', kn ? KNEE[S.d[kn].knee] : '–', kn ? dOf(kn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '']];
+  const tiles = [['Racha', st.n, 'mejor: ' + st.best], ['Esta semana', `${cw.torso + cw.leg}/${cw.plan}`, 'sesiones'], ['Asistencia', due ? Math.round(went / due * 100) + '%' : '–', plural(tot, 'sesión', 'sesiones')], ['Agua', wa ? fL(wa) + ' L' : '–', 'media 7 días'], ['Proteína', pa ? Math.round(pa) + ' g' : '–', 'media 7 días'], ['Rodilla', kn ? KNEE[S.d[kn].knee] : '–', kn ? dOf(kn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '']];
   put("'Resumen'!B5:M7", [0, 1, 2].map(i => tiles.flatMap(t => [String(t[i]), '']))); put("'Resumen'!B9", [['Esta semana']]);
   put("'Resumen'!B10:H12", [WD.map((n, i) => n + ' ' + dOf(wk[i]).getDate()), wk.map(dayLabel), wk.map(footLabel)]);
   put("'Calendario'!B2", [['Calendario']]); put("'Calendario'!B7:H7", [WD]);
@@ -158,10 +160,10 @@ function statsValues() {
 }
 let statT = null, statBusy = false;
 function queueStats(ms = 20000) { if (DEMO) return; clearTimeout(statT); statT = setTimeout(() => pushStats().catch(e => console.warn('stats', e)), ms); }
-async function pushStats() { if (DEMO || !C.stats || !ready() || statBusy) return; statBusy = true; try { if ((C.statsV || 1) < 3) { try { await gapi(`/${C.stats}:batchUpdate`, 'POST', { requests: statsFormat().v2 }); } catch (e) { console.warn('stats', e); } setCfg('statsV', 3); } await gapi(`/${C.stats}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() }); S.loc.statsAt = Date.now(); persist(); } finally { statBusy = false; } }
+async function pushStats() { if (DEMO || !C.stats || !ready() || statBusy) return; statBusy = true; try { if ((C.statsV || 1) < 4) { const g = statsFormat(); try { await gapi(`/${C.stats}:batchUpdate`, 'POST', { requests: [...((C.statsV || 1) < 3 ? g.v2 : []), ...g.v4] }); } catch (e) { console.warn('stats', e); } setCfg('statsV', 4); } await gapi(`/${C.stats}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() }); S.loc.statsAt = Date.now(); persist(); } finally { statBusy = false; } }
 async function createStats() {
   const r = await gapi('', 'POST', { properties: { title: 'Push On Through · Estadísticas', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: statsSheets() }); const id = r.spreadsheetId, bad = [];
-  setCfg('stats', id); setCfg('statsV', 3);
+  setCfg('stats', id); setCfg('statsV', 4);
   await gapi(`/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() });
   await gapi(`/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'USER_ENTERED', data: [...statsFormulas(), { range: "'Fuerza'!B5", values: [["='Cálculos'!O2"]] }] });
   const g = statsFormat(); for (const k in g) { try { await gapi(`/${id}:batchUpdate`, 'POST', { requests: g[k] }); } catch (e) { bad.push(k + ': ' + (e.msg || e.code)); } }

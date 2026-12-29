@@ -39,11 +39,11 @@ async function awake(on) { try { if (on) { if (!wake && navigator.wakeLock) { wa
 function startTimer(sec, o = {}) { audio(); S.loc.timer = { end: Date.now() + sec * 1000, total: sec, seed: Math.random(), kind: o.kind || 'rest', next: o.next || '', sip: !!o.sip, done: o.done || null }; T.phr = Math.floor(Math.random() * Math.max(1, C.phrases.length)); if (o.sip) { const W = C.phrases.map((p, i) => /water|sip\b|drink|hydrat|agua|beb|trago/i.test(p) ? i : -1).filter(i => i >= 0); if (W.length) T.phr = W[Math.floor(Math.random() * W.length)]; } T.last = -1; T.opt = false; persist(true); openTimer(); }
 const tLeft = () => { const t = S.loc.timer; return !t ? 0 : t.pause != null ? t.pause : (t.end - Date.now()) / 1000; };
 function openTimer() {
-  if (!S.loc.timer) return; awake(true); closeTimerEl(); const sq = (S.loc.timer.done || {}).stq, q_ = sq && sq[S.loc.timer.done.k], Z = q_ && STRETCH[q_.id], el = document.createElement('div'); el.className = 'timer' + (Z ? ' stretching' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Temporizador'); document.body.appendChild(el); document.body.classList.add('noscroll'); T.el = el; T.last = -1; T.col = '';
+  if (!S.loc.timer) return; awake(true); closeTimerEl(); const sq = (S.loc.timer.done || {}).stq, q_ = sq && sq[S.loc.timer.done.k], Z = q_ && (q_.x ? LX[q_.x] : STRETCH[q_.id]), el = document.createElement('div'); el.className = 'timer' + (Z ? ' stretching' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Temporizador'); document.body.appendChild(el); document.body.classList.add('noscroll'); T.el = el; T.last = -1; T.col = '';
   el.innerHTML = `<div class="t-bg"></div><div class="t-wipe"></div><div class="t-top"><button data-act="tMin" class="t-ib" aria-label="Minimizar">${I.down}</button><span class="t-kind"></span><button data-act="tOpt" class="t-ib" aria-label="Personalizar" aria-expanded="false">${I.gear}</button></div>
-  <div class="t-main">${Z ? `<div class="t-sn"><b>${Z.n}</b><span>${q_.side ? (q_.side === 1 ? 'Lado izquierdo' : 'Lado derecho') : ''}</span></div><svg viewBox="0 -18 240 214" class="fig t-fig" aria-hidden="true"></svg>` : ''}<div class="t-num" aria-live="off"></div><p class="t-phr"></p></div><div class="t-gamebox" hidden></div>
-  <div class="t-low"><p class="t-next"></p><div class="t-btns"><button data-act="tAdd" data-v="-15">−15 s</button><button data-act="tPause" class="t-pause"></button><button data-act="tAdd" data-v="15">+15 s</button></div><div class="t-btns two">${Z ? '<button data-act="tStop">Dejar de estirar</button>' : `<button data-act="tBored">${I.game}<span>¿Te aburres?</span></button>`}<button data-act="tSkip">Saltar</button></div>
-  <button class="t-sip" data-act="sip" hidden>${sipTxt()}</button></div>`; if (Z) playFig(el.querySelector('.t-fig'), Z.a);
+  <div class="t-main">${Z ? `<div class="t-sn"><b class="${Z.n.length > 20 ? 'lng' : ''}">${Z.n}</b><span>${q_.x ? lxCount(q_) : q_.side ? (q_.side === 1 ? 'Lado izquierdo' : 'Lado derecho') : ''}</span></div><svg viewBox="0 -18 240 214" class="fig t-fig" aria-hidden="true"></svg>` : ''}<div class="t-num" aria-live="off"></div><p class="t-phr"></p></div><div class="t-gamebox" hidden></div>
+  <div class="t-low"><p class="t-next"></p><div class="t-btns"><button data-act="tAdd" data-v="-15">−15 s</button><button data-act="tPause" class="t-pause"></button><button data-act="tAdd" data-v="15">+15 s</button></div><div class="t-btns two">${Z ? `<button data-act="tStop">${q_.x ? 'Dejarlo aquí' : 'Dejar de estirar'}</button>` : `<button data-act="tBored">${I.game}<span>¿Te aburres?</span></button>`}<button data-act="tSkip">Saltar</button></div>
+  <button class="t-sip" data-act="sip" hidden>${sipTxt()}</button></div>`; T.fig = Z ? playFig(el.querySelector('.t-fig'), Z.a) : null;
   loopTimer();
 }
 // La partida a medias se guarda para el siguiente descanso
@@ -78,17 +78,18 @@ function timerColor(left) {
 }
 function loopTimer() {
   cancelAnimationFrame(T.raf); const t = S.loc.timer; if (!t || !T.el) return;
-  const left = tLeft(), s = Math.max(0, Math.ceil(left)), el = T.el;
+  const left = tLeft(), s = Math.max(0, Math.ceil(left)), el = T.el, W = t.done || {}, Q = W.lca && W.stq[W.k];
+  if (Q && T.fig) { T.fig.playing = t.pause == null; if (t.kind === 'lca' && !LX[Q.x].h && !LX[Q.x].t) T.fig.t = Math.max(0, t.total - left) % animDur(ANIM[LX[Q.x].a]); }
   if (s !== T.last) {
     const first = T.last < 0, col = timerColor(Math.max(1, left)); T.last = s;
     if (col !== T.col) { const w = el.querySelector('.t-wipe'), bg = el.querySelector('.t-bg'); bg.style.background = T.col || col; w.style.background = col; w.classList.remove('go'); void w.offsetWidth; if (!first) w.classList.add('go'); else bg.style.background = col; T.col = col; tint(col); el.style.setProperty('--ti', inkOn(col)); el.style.setProperty('--tb', col);  }
     const st = C.timer.style, txt = mmss(left), num = el.querySelector('.t-num'); num.className = 't-num s-' + st + (s <= 10 ? ' last' : '') + (txt.length > 3 ? ' long' : '') + (txt[0] === '1' ? ' one' : '');
     num.innerHTML = st === 'digital' ? digital(txt) : st === 'analogico' ? analog(s, t.total) + `<span class="t-small">${txt}</span>` : st === 'redondo' ? `<svg viewBox="0 0 200 200" class="t-ring" aria-hidden="true"><circle cx="100" cy="100" r="92" class="r0"/><circle cx="100" cy="100" r="92" class="r1" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, left / t.total * 100))} 100"/></svg><span>${txt}</span>` : `<span>${txt}</span>`;
     if (!first && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const q = num.querySelector('span:not(.t-small)') || num.firstElementChild; q.animate([{ transform: `scale(${s <= 10 ? 1.28 : 1.05})` }, { transform: 'scale(1)' }], { duration: s <= 10 ? 420 : 240, easing: 'cubic-bezier(.2,.9,.3,1.3)' }); }
-    el.querySelector('.t-kind').textContent = { rest: 'Descanso', work: t.total >= 180 ? 'Dale' : 'Aguanta', swap: 'Cambia de lado', free: 'Temporizador', stretch: 'Estira', stswap: 'Prepárate' }[t.kind] + ((t.done || {}).stq ? `, ${t.done.k + 1} de ${t.done.stq.length}` : '');
+    el.querySelector('.t-kind').textContent = Q ? (t.kind === 'lca' ? 'Dale' : Q.pre > 20 ? 'Descansa' : 'Prepárate') + (Q.js > 1 ? `, serie ${Q.j} de ${Q.js}` : '') : { rest: 'Descanso', work: t.total >= 180 ? 'Dale' : 'Aguanta', swap: 'Cambia de lado', free: 'Temporizador', stretch: 'Estira', stswap: 'Prepárate' }[t.kind] + ((t.done || {}).stq ? `, ${t.done.k + 1} de ${t.done.stq.length}` : '');
     el.querySelector('.t-next').textContent = t.next ? 'Luego: ' + t.next : ''; el.querySelector('.t-pause').textContent = t.pause != null ? 'Seguir' : 'Pausa';
     el.querySelector('.t-sip').hidden = t.kind !== 'rest'; const bo = el.querySelector('[data-act=tBored]'); if (bo) bo.hidden = t.kind === 'work' || t.kind === 'swap';
-    const ph = el.querySelector('.t-phr'); ph.textContent = (t.done || {}).stq ? STRETCH[t.done.stq[t.done.k].id].cue : C.timer.phr && C.phrases.length ? C.phrases[(T.phr + Math.floor((t.total - s) / 25)) % C.phrases.length] : '';
+    const ph = el.querySelector('.t-phr'); if (Q) el.querySelector('.t-sn span').textContent = lxCount(Q, t.kind === 'lca' ? t.total - left : null); ph.textContent = Q ? LX[Q.x].cue[Math.floor((t.total - s) / 7) % LX[Q.x].cue.length] : (t.done || {}).stq ? STRETCH[t.done.stq[t.done.k].id].cue : C.timer.phr && C.phrases.length ? C.phrases[(T.phr + Math.floor((t.total - s) / 25)) % C.phrases.length] : '';
     if (!first && t.pause == null && s > 0 && s <= 3) beep(660);
   }
   if (left <= 0 && t.pause == null) return endTimer(true);
@@ -98,7 +99,7 @@ function endTimer(rang) {
   const t = S.loc.timer; if (!t) return; const late = (Date.now() - t.end) / 1000; S.loc.timer = null; persist(true); cancelAnimationFrame(T.raf);
   if (rang && late < 4) { beep(990, .16); beep(1320, .3, .17); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) {} }
   if (rang && T.game && T.el) return freeze(t);
-  closeTimerEl(); applyTheme(); const w = t.done; if (w && w.stq) return strNext(t, rang, late);
+  closeTimerEl(); applyTheme(); const w = t.done; if (w && w.stq) return (w.lca ? lcaNext : strNext)(t, rang, late);
   if (w && w.sec && late < 60) {
     if (t.kind === 'swap') return startWork({ ...w, side: 2 });
     if (rang && w.side === 1) return startTimer(8, { kind: 'swap', next: `${EX[w.id].n}, el otro lado`, done: w });

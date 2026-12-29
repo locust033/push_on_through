@@ -62,7 +62,7 @@ function request(sub, msg, keys, now, rnd) {
 
 // ----- Qué avisos tocan ahora -----
 const hm = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
-const dec = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+const dec = v => v.toFixed(2).replace('.', ',');
 function due(D, saved, now, sent) {
   const cfg = { ...CFG0, ...saved, rem: { ...CFG0.rem, ...(saved.rem || {}) } }, r = cfg.rem, out = [], d = now.date, x = D[d] || {}; if (!r.on) return out;
   const day = Math.floor(Date.parse(d) / 864e5), put = (key, m, v = {}) => { if (sent.has(key)) return; const f = s => s.replace(/\{(\w+)\}/g, (_, k) => v[k]); out.push({ key, title: f(m[0]), body: f(m[1]) }); }, pick = (k, n = 0) => MSG[k][(day + n) % MSG[k].length];
