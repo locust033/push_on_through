@@ -158,7 +158,7 @@ const TIPS = {
   eve: ['Mañana hay partido: hoy carga de hidratos.'],
 };
 
-const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses', 'Un trago de agua y seguimos', 'Agua entre series, fuerza en la siguiente', 'Bebe un poco cada dos series'];
+const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses', 'Take a sip, then push on', 'Drink water between sets', 'Stay hydrated, stay strong'];
 // Estiramientos: a = figura, s = segundos, one = por lado. Gemelo y sóleo van siempre y duran más
 const STRETCH = {
   gem: { n: 'Gemelo', a: 'stgem', one: 1, s: 45, cue: 'Pierna de atrás recta y talón pegado al suelo' },

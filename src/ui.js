@@ -593,6 +593,8 @@ async function boot() {
 
   if (!S.loc.noex) { S.loc.noex = 1; if (S.cfg.phrases && !S.cfg.phrases.includes('No excuses')) setCfg('phrases', [...S.cfg.phrases, 'No excuses']); persist(); }
   if (!S.loc.en) { S.loc.en = 1; const es = 'Apunta al cielo y llegarás a las estrellas'; if (S.cfg.phrases && S.cfg.phrases.includes(es)) setCfg('phrases', S.cfg.phrases.map(p => p === es ? DEFAULT_PHRASES[1] : p)); persist(); }
+  // Las del agua salieron primero en español: se cambian por las de inglés, estén donde estén
+  { const ES = ['Un trago de agua y seguimos', 'Agua entre series, fuerza en la siguiente', 'Bebe un poco cada dos series'], P0 = S.cfg.phrases; if (P0 && P0.some(p => ES.includes(p))) setCfg('phrases', [...new Set(P0.map(p => ES.includes(p) ? DEFAULT_PHRASES[4 + ES.indexOf(p)] : p))]); }
   if (!S.cfg.phW) { if (S.cfg.phrases) setCfg('phrases', [...S.cfg.phrases, ...DEFAULT_PHRASES.slice(4).filter(p => !S.cfg.phrases.includes(p))]); setCfg('phW', 1); }
   applyTheme(); const q = new URLSearchParams(location.search), db = sheetId(q.get('db') || ''), got = captureRedirect(); if (location.search) history.replaceState(null, '', location.pathname);
   if (q.get('ir') === 'comida' || q.get('ir') === 'hoy') UI.tab = q.get('ir');

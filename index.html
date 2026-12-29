@@ -338,7 +338,7 @@ const TIPS = {
   eve: ['Mañana hay partido: hoy carga de hidratos.'],
 };
 
-const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses', 'Un trago de agua y seguimos', 'Agua entre series, fuerza en la siguiente', 'Bebe un poco cada dos series'];
+const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses', 'Take a sip, then push on', 'Drink water between sets', 'Stay hydrated, stay strong'];
 // Estiramientos: a = figura, s = segundos, one = por lado. Gemelo y sóleo van siempre y duran más
 const STRETCH = {
   gem: { n: 'Gemelo', a: 'stgem', one: 1, s: 45, cue: 'Pierna de atrás recta y talón pegado al suelo' },
@@ -505,6 +505,7 @@ const unpackHr = rows => rows.flatMap(r => { const m = /^h:(\d{4}-\d\d-\d\d)T(\d
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.19', '2026-12-29', ['Las frases del agua, en inglés como las demás']],
   ['0.18', '2026-12-29', ['Entrenar en casa: la misma sesión con gomas, silla, escalón y bici']],
   ['0.17', '2026-12-29', ['Ejercicios para la rodilla: bajar del escalón, escaleras y cinta de espaldas', 'Prueba de fuerza con guía: cuánto levanta cada pierna y si llegas al 90 %']],
   ['0.16', '2026-12-29', ['Resumen al terminar: tiempo, series, kilos, agua, récords y pulso', 'Estiramientos con guía, con los gemelos primero', 'Apunta lo que bebes durante el entreno', 'Aviso si se te olvida terminar o traer el pulso']],
@@ -1276,7 +1277,7 @@ function audio() { try { if (navigator.audioSession) navigator.audioSession.type
 function beep(f = 880, d = .12, when = 0) { if (!C.timer.sound || !AC) return; try { const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = 'triangle'; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
 async function awake(on) { try { if (on) { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } else if (wake) { await wake.release(); wake = null; } } catch (e) {} }
 // kind: 'rest' descanso · 'work' serie por tiempo · 'free' libre
-function startTimer(sec, o = {}) { audio(); S.loc.timer = { end: Date.now() + sec * 1000, total: sec, seed: Math.random(), kind: o.kind || 'rest', next: o.next || '', sip: !!o.sip, done: o.done || null }; T.phr = Math.floor(Math.random() * Math.max(1, C.phrases.length)); if (o.sip) { const W = C.phrases.map((p, i) => /agua|beb|trago/i.test(p) ? i : -1).filter(i => i >= 0); if (W.length) T.phr = W[Math.floor(Math.random() * W.length)]; } T.last = -1; T.opt = false; persist(true); openTimer(); }
+function startTimer(sec, o = {}) { audio(); S.loc.timer = { end: Date.now() + sec * 1000, total: sec, seed: Math.random(), kind: o.kind || 'rest', next: o.next || '', sip: !!o.sip, done: o.done || null }; T.phr = Math.floor(Math.random() * Math.max(1, C.phrases.length)); if (o.sip) { const W = C.phrases.map((p, i) => /water|sip\b|drink|hydrat|agua|beb|trago/i.test(p) ? i : -1).filter(i => i >= 0); if (W.length) T.phr = W[Math.floor(Math.random() * W.length)]; } T.last = -1; T.opt = false; persist(true); openTimer(); }
 const tLeft = () => { const t = S.loc.timer; return !t ? 0 : t.pause != null ? t.pause : (t.end - Date.now()) / 1000; };
 function openTimer() {
   if (!S.loc.timer) return; awake(true); closeTimerEl(); const sq = (S.loc.timer.done || {}).stq, q_ = sq && sq[S.loc.timer.done.k], Z = q_ && STRETCH[q_.id], el = document.createElement('div'); el.className = 'timer' + (Z ? ' stretching' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Temporizador'); document.body.appendChild(el); document.body.classList.add('noscroll'); T.el = el; T.last = -1; T.col = '';
@@ -2004,6 +2005,8 @@ async function boot() {
 
   if (!S.loc.noex) { S.loc.noex = 1; if (S.cfg.phrases && !S.cfg.phrases.includes('No excuses')) setCfg('phrases', [...S.cfg.phrases, 'No excuses']); persist(); }
   if (!S.loc.en) { S.loc.en = 1; const es = 'Apunta al cielo y llegarás a las estrellas'; if (S.cfg.phrases && S.cfg.phrases.includes(es)) setCfg('phrases', S.cfg.phrases.map(p => p === es ? DEFAULT_PHRASES[1] : p)); persist(); }
+  // Las del agua salieron primero en español: se cambian por las de inglés, estén donde estén
+  { const ES = ['Un trago de agua y seguimos', 'Agua entre series, fuerza en la siguiente', 'Bebe un poco cada dos series'], P0 = S.cfg.phrases; if (P0 && P0.some(p => ES.includes(p))) setCfg('phrases', [...new Set(P0.map(p => ES.includes(p) ? DEFAULT_PHRASES[4 + ES.indexOf(p)] : p))]); }
   if (!S.cfg.phW) { if (S.cfg.phrases) setCfg('phrases', [...S.cfg.phrases, ...DEFAULT_PHRASES.slice(4).filter(p => !S.cfg.phrases.includes(p))]); setCfg('phW', 1); }
   applyTheme(); const q = new URLSearchParams(location.search), db = sheetId(q.get('db') || ''), got = captureRedirect(); if (location.search) history.replaceState(null, '', location.pathname);
   if (q.get('ir') === 'comida' || q.get('ir') === 'hoy') UI.tab = q.get('ir');

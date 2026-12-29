@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.19', '2026-12-29', ['Las frases del agua, en inglés como las demás']],
   ['0.18', '2026-12-29', ['Entrenar en casa: la misma sesión con gomas, silla, escalón y bici']],
   ['0.17', '2026-12-29', ['Ejercicios para la rodilla: bajar del escalón, escaleras y cinta de espaldas', 'Prueba de fuerza con guía: cuánto levanta cada pierna y si llegas al 90 %']],
   ['0.16', '2026-12-29', ['Resumen al terminar: tiempo, series, kilos, agua, récords y pulso', 'Estiramientos con guía, con los gemelos primero', 'Apunta lo que bebes durante el entreno', 'Aviso si se te olvida terminar o traer el pulso']],
