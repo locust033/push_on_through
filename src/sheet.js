@@ -113,7 +113,7 @@ function statsValues() {
   const dias = [['Fecha', 'Día', 'Plan', 'Hecho', 'Calendario', 'Fútbol', 'Rodilla', 'Agua (L)', 'Creatina', 'kcal', 'Orientativo', 'Proteína (g)', 'FC media', 'FC máx.', 'kcal reloj', 'Minutos', 'Peso (kg)']], ser = [['Fecha', 'Sesión', 'Grupo', 'Ejercicio', 'Serie', 'Kg', 'Reps o seg.']];
   const comida = [], log = [], agua = [], pulso = [];
   for (let d = C.start; d <= end; d = addD(d, 1)) {
-    const p = planOf(S.d, C, d), x = day(d), f = foodSum(d), g = isGym(p.ses), h = x.hr || {}, past = d <= T, kc = kcalOf(S.d, C, d);
+    const p = planOf(S.d, C, d), x = day(d), f = foodSum(d), g = isGym(p.ses), h = x.hr || ((x.acts || []).find(a => (a.hr || {}).avg) || {}).hr || {}, past = d <= T, kc = kcalOf(S.d, C, d);
     dias.push([serial(d), WD[(dow(d) + 6) % 7], p.ses === 'rest' ? '' : SES[p.ses].n, !past || !g ? (x.went ? '✓' : '') : x.went ? '✓' : x.recovered ? 'Con reto' : skipOf(x) ? SKIP[skipOf(x)] : d < T ? '✗' : '', dayLabel(d), footLabel(d), KNEE[x.knee] || '', x.water ? x.water / 1000 : '', x.crea ? '✓' : '', f.k || '', past ? kc.mid : '', f.p || '', h.avg || '', h.max || '', h.kcal || '', h.min || '', num(x.kg) || '']);
     if (!past) continue;
     if (diffD(d, T) < 28) agua.push([serial(d), (x.water || 0) / 1000, waterGoal(S.d, C, d) / 1000]);

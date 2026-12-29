@@ -74,6 +74,24 @@ function parseHealth(txt) {
   for (const k in o) if (o[k] == null) delete o[k];
   return Object.keys(o).length ? o : null;
 }
+// Todas las medidas de pulso que copia el atajo, con su hora. Vale una lista de fechas y otra de valores, o cada fecha con su valor.
+const MON = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
+function parseSamples(txt) {
+  const T_ = [], V = [], bpm = q => { const m = /^\D{0,3}(\d{2,3})(?:[.,]\d+)?(?:\s*(?:[a-z\/ .]+))?$/i.exec(q.trim()), v = m ? +m[1] : 0; return v >= 30 && v <= 240 ? v : null; };
+  for (const raw of String(txt || '').split(/\r?\n/)) {
+    const l = raw.replace(/[\u00a0\u202f\u200e\u200f]/g, ' ').trim(); if (!l) continue; const h = /(\d{1,2}):(\d{2})(?::\d{2})?(?:[.,]\d+)?\s*([ap])?\.?\s?(?:m\b\.?)?/i.exec(l); if (!h) { const v = bpm(l); if (v) V.push(v); continue; }
+    let H = +h[1]; const ap = (h[3] || '').toLowerCase(); if (ap === 'p' && H < 12) H += 12; if (ap === 'a' && H === 12) H = 0; let date = today(); const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(l), num_ = /(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/.exec(l), w = l.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), wd = /(\d{1,2})(?: de)? ([a-z]{3})[a-z]*\.?(?: de)?,? (\d{4})/.exec(w), us = /([a-z]{3})[a-z]* (\d{1,2}), (\d{4})/.exec(w), z = n => String(n).padStart(2, '0');
+    if (iso) date = iso[0]; else if (wd && MON[wd[2]]) date = `${wd[3]}-${z(MON[wd[2]])}-${z(wd[1])}`; else if (us && MON[us[1]]) date = `${us[3]}-${z(MON[us[1]])}-${z(us[2])}`; else if (num_) date = `${num_[3].length < 4 ? '20' + num_[3] : num_[3]}-${z(num_[2])}-${z(num_[1])}`;
+    const rest = l.slice(h.index + h[0].length).replace(/^[+-]\d{2}:?\d{2}/, '').replace(/^[^\d]*/, ''), v = rest ? bpm(rest) : null, [Y, M, D_] = date.split('-').map(Number); T_.push({ t: new Date(Y, M - 1, D_, H, +h[2]).getTime(), v });
+  }
+  if (T_.length && T_.every(q => q.v)) return T_; const n = Math.min(T_.length, V.length); if (!n || Math.abs(T_.length - V.length) > Math.max(2, n * .02)) return []; return T_.slice(0, n).map((q, i) => ({ t: q.t, v: V[i] }));
+}
+// Los minutos a medias del principio y del final no cuentan. Resumen de un rato: se hace la media de cada minuto y luego la media de los minutos, para que un tramo con más medidas no pese más
+function hrOf(list, a, b) {
+  const long = b - a > 6e5, A = long ? Math.ceil(a / 6e4) : Math.floor(a / 6e4), n = (long ? Math.floor(b / 6e4) : Math.ceil(b / 6e4)) - A, B = {}; let max = 0, lo = 999, k = 0; if (n < 1 || n > 600) return null;
+  for (const q of list) { const m = Math.floor(q.t / 6e4) - A; if (m < 0 || m >= n) continue; (B[m] = B[m] || []).push(q.v); max = Math.max(max, q.v); lo = Math.min(lo, q.v); k++; }
+  if (!k) return null; const c_ = Array.from({ length: n }, (_, i) => B[i] ? Math.round(avg(B[i])) : 0); return { avg: Math.round(avg(c_.filter(Boolean))), max, lo, min: n, n: k, c: c_ };
+}
 const ytId = u => { const m = String(u || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; };
 const spotUrl = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(playlist|album|track|artist)\/([A-Za-z0-9]+)/) || String(u || '').match(/spotify:(playlist|album|track|artist):([A-Za-z0-9]+)/); if (m) return `https://open.spotify.com/${m[1]}/${m[2]}`; const s = String(u || '').match(/https:\/\/spotify\.link\/([A-Za-z0-9]+)/); return s ? s[0] : ''; };
 // Música por estilos. Los enlaces antiguos (torso, pierna, cualquier día) se conservan como un estilo más

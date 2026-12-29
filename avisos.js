@@ -194,11 +194,13 @@ const isGym = ses => SES[ses].k === 'leg' || SES[ses].k === 'torso';
 function weekNo(cfg, date) { let n = Math.floor(diffD(monday(cfg.start), monday(date)) / 7) + 1; for (const s of cfg.shifts || []) if (monday(date) >= s) n--; return n; }
 const weekOf = (cfg, date) => { const n = weekNo(cfg, date); return n < 1 ? { ...WEEKS[0], no: 1 } : n <= WEEKS.length ? { ...WEEKS[n - 1], no: n } : { ...WEEK_KEEP, no: n }; };
 // Lo que de verdad hay ese día: si no vas por enfermedad o lesión, no cuenta ni el gimnasio ni el fútbol
-const loadOf = (D, cfg, date) => { const p = planOf(D, cfg, date), s = skipOf(D[date]); return s ? { p, s, gym: false, foot: false, match: false } : { p, s, gym: isGym(p.ses), foot: p.foot, match: !!p.match }; };
+// Minutos de otras actividades (correr, bici…) ya terminadas
+const actMin = x => ((x || {}).acts || []).reduce((t, a) => t + (a.b ? (a.b - a.a) / 6e4 : 0), 0);
+const loadOf = (D, cfg, date) => { const p = planOf(D, cfg, date), s = skipOf(D[date]), act = actMin(D[date]); return s ? { p, s, act, gym: false, foot: false, match: false } : { p, s, act, gym: isGym(p.ses), foot: p.foot, match: !!p.match }; };
 const waterBase = cfg => cfg.water ?? styleOf(cfg).water;
 // Agua: base, más un extra si entrenas y otro si es doble sesión. Con una enfermedad también conviene beber más.
-function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0); return waterBase(cfg) + (n || l.s === 'enferma' ? cfg.waterPlus ?? styleOf(cfg).plus : 0) + (n > 1 ? 300 : 0); }
-const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol'].filter(Boolean); return l.s === 'enferma' ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ') : 'Día sin entreno'; };
+function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0) + (l.act >= 20 ? 1 : 0); return waterBase(cfg) + (n || l.s === 'enferma' ? cfg.waterPlus ?? styleOf(cfg).plus : 0) + (n > 1 ? 300 : 0); }
+const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol', l.act >= 20 && 'otra actividad'].filter(Boolean); return l.s === 'enferma' ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ').replace(/ y (?=.* y )/, ', ') : 'Día sin entreno'; };
 const kBase = (cfg, keep) => { const k = STYLES[keep ? 'equilibrado' : styleId(cfg)].k; return [cfg.kLo ?? k[0], cfg.kHi ?? k[1]]; };
 // Las raciones de las ideas se ajustan al objetivo: más o menos pan, arroz, pasta, patata, aceite…
 const PER_G = { avena: [3.7, .13], pan: [2.6, .09], arroz: [3.5, .07], pasta: [3.5, .12], patata: [.75, .02], lentejas: [3.4, .24], aceite: [9, 0], nueces: [6.5, .15] };
@@ -209,11 +211,11 @@ function portion(cfg, it) {
 }
 function kcalOf(D, cfg, date) {
   const l = loadOf(D, cfg, date), eve = !!planOf(D, cfg, addD(date, 1)).match;
-  const kind = l.s === 'enferma' ? 'sick' : l.s === 'lesion' ? 'hurt' : l.match ? 'match' : eve ? 'eve' : l.gym && l.foot ? 'double' : l.foot && dow(date) === 3 ? 'cardio' : l.gym ? 'gym' : l.foot ? 'foot' : 'rest';
+  const kind = l.s === 'enferma' ? 'sick' : l.s === 'lesion' ? 'hurt' : l.match ? 'match' : eve ? 'eve' : l.gym && (l.foot || l.act >= 40) || l.foot && l.act >= 40 ? 'double' : l.foot && dow(date) === 3 ? 'cardio' : l.gym ? 'gym' : l.foot ? 'foot' : l.act >= 20 ? 'act' : 'rest';
   // Con enfermedad, lesión o partido no se recorta, aunque el objetivo sea definir
   const cut = styleId(cfg) === 'definicion' && ['sick', 'hurt', 'match', 'eve'].includes(kind), [kl, kh] = kBase(cfg, cut), st = styleOf(cfg);
   const hi = ['match', 'eve', 'double', 'cardio'].includes(kind), mid = hi ? kh : ['rest', 'sick', 'hurt'].includes(kind) ? kl - 150 : kl;
-  return { kind, hi, mid, lo: mid - (kind === 'sick' ? 450 : 150), up: mid + 150, prot: st.prot[hi ? 1 : 0], why: { sick: 'Enfermedad', hurt: 'Lesión', match: 'Partido', eve: 'Víspera de partido', double: 'Gimnasio y fútbol', cardio: 'Fútbol con cardio', gym: 'Gimnasio', foot: 'Fútbol suave', rest: 'Sin entreno' }[kind] };
+  return { kind, hi, mid, lo: mid - (kind === 'sick' ? 450 : 150), up: mid + 150, prot: st.prot[hi ? 1 : 0], why: { sick: 'Enfermedad', hurt: 'Lesión', match: 'Partido', eve: 'Víspera de partido', double: l.gym && l.foot ? 'Gimnasio y fútbol' : l.gym ? 'Gimnasio y otra actividad' : 'Fútbol y otra actividad', act: 'Actividad por tu cuenta', cardio: 'Fútbol con cardio', gym: 'Gimnasio', foot: 'Fútbol suave', rest: 'Sin entreno' }[kind] };
 }
 // Compara la semana con la semana tipo: cuánto cambian comida y agua si hay más o menos fútbol
 function weekShift(D, cfg, date) {
