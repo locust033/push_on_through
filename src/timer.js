@@ -7,7 +7,10 @@ const PAL = {
   lima: ['#2b3a00', '#4f6b00', '#7fa600', '#b2d900', '#d8f500', '#f1ff66', '#b2d900', '#7fa600', '#d8f500', '#1a2400'],
   gris: ['#111111', '#2b2b2b', '#4a4a4a', '#6e6e6e', '#979797', '#c4c4c4', '#ececec', '#979797', '#4a4a4a', '#000000'],
 };
-const PAL_N = { arco: 'Arcoíris', fuego: 'Fuego', cielo: 'Cielo', lima: 'Lima', gris: 'Grises' };
+const PAL_N = { arco: 'Arcoíris', fuego: 'Fuego', cielo: 'Cielo', lima: 'Lima', gris: 'Grises', azar: 'Al azar', mio: 'Los míos' };
+const SWATCH = ['#e4002b', '#ff6a00', '#ffc400', '#c3e600', '#2fb344', '#00a99d', '#0091e6', '#0a4b8c', '#5b3df5', '#c21fb0', '#ff3d7f', '#ffffff', '#8c8c8c', '#111111'];
+// Un color cualquiera, siempre vivo y distinto del anterior. La semilla cambia en cada descanso
+function anyCol(seed, n) { const h = (seed * 360 + n * 137.508) % 360, l = .42 + ((seed * 7 + n * .37) % 1) * .16, f = q => { const k = (q + h / 30) % 12, v = l - .85 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
 const STY_N = { redondo: 'Redondo', gigante: 'Gigante', digital: 'Digital', analogico: 'Analógico' };
 const lum = h => { const c = rgb(h), f = v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); return .2126 * f(c.red) + .7152 * f(c.green) + .0722 * f(c.blue); };
 const inkOn = h => lum(h) > .3 ? '#111111' : '#ffffff';
@@ -28,7 +31,7 @@ function audio() { try { if (navigator.audioSession) navigator.audioSession.type
 function beep(f = 880, d = .12, when = 0) { if (!C.timer.sound || !AC) return; try { const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = 'triangle'; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
 async function awake(on) { try { if (on) { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } else if (wake) { await wake.release(); wake = null; } } catch (e) {} }
 // kind: 'rest' descanso · 'work' serie por tiempo · 'free' libre
-function startTimer(sec, o = {}) { audio(); S.loc.timer = { end: Date.now() + sec * 1000, total: sec, kind: o.kind || 'rest', next: o.next || '', sip: !!o.sip, done: o.done || null }; T.phr = Math.floor(Math.random() * Math.max(1, C.phrases.length)); T.last = -1; T.opt = false; persist(true); openTimer(); }
+function startTimer(sec, o = {}) { audio(); S.loc.timer = { end: Date.now() + sec * 1000, total: sec, seed: Math.random(), kind: o.kind || 'rest', next: o.next || '', sip: !!o.sip, done: o.done || null }; T.phr = Math.floor(Math.random() * Math.max(1, C.phrases.length)); T.last = -1; T.opt = false; persist(true); openTimer(); }
 const tLeft = () => { const t = S.loc.timer; return !t ? 0 : t.pause != null ? t.pause : (t.end - Date.now()) / 1000; };
 function openTimer() {
   if (!S.loc.timer) return; awake(true); closeTimerEl(); const el = document.createElement('div'); el.className = 'timer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Temporizador'); document.body.appendChild(el); document.body.classList.add('noscroll'); T.el = el; T.last = -1; T.col = '';
@@ -43,18 +46,31 @@ function stopGame() { if (!T.game) return; T.saved = T.saved || {}; T.saved[T.ga
 function closeTimerEl() { stopGame(); if (T.el) { T.el.remove(); T.el = null; T.opt = false; topTint(); } document.body.classList.remove('noscroll'); }
 // Todo lo que se puede cambiar del temporizador, detrás de la ruedecita. La cuenta sigue mientras tanto.
 const mini = k => k === 'digital' ? digital('45') : k === 'analogico' ? analog(45, 60) : k === 'redondo' ? '<svg viewBox="0 0 200 200" class="t-ring"><circle cx="100" cy="100" r="88" class="r0"/><circle cx="100" cy="100" r="88" class="r1" pathLength="100" stroke-dasharray="75 100"/></svg><span>45</span>' : '<span>45</span>';
+function timerOpts() {
+  const t = C.timer, sws = [...new Set([...SWATCH, ...t.own, ...(t.dyn ? t.mine : t.solid === 'azar' ? [] : [t.solid])])], pal = k => k === 'azar' ? '<i class="az">?</i>' : `<i>${(k === 'mio' ? t.mine : PAL[k]).slice(0, 5).map(c => `<b style="background:${esc(c)}"></b>`).join('')}</i>`;
+  const grid = (on, lab) => `<div class="t-sw" role="group" aria-label="${lab}">${sws.map(c => `<button data-act="tCol" data-v="${esc(c)}" class="${on(c) ? 'on' : ''}" aria-pressed="${on(c)}" aria-label="Color ${esc(c)}" style="--c:${esc(c)};--k:${inkOn(c)}">${on(c) ? I.check : ''}</button>`).join('')}<label class="t-add" aria-label="Otro color">${I.plus}<input type="color" data-ch="tOwn" value="#ff3d7f"></label></div>`;
+  return `<div class="t-sty" role="group" aria-label="Reloj">${Object.keys(STY_N).map(k => `<button data-act="tStyle" data-v="${k}" class="${t.style === k ? 'on' : ''}" aria-pressed="${t.style === k}"><i class="mini m-${k}">${mini(k)}</i>${STY_N[k]}</button>`).join('')}</div>
+    ${sw('tDyn', t.dyn, 'Los colores van cambiando', t.dyn ? 'Cada 10 s, y cada segundo al final' : 'Ahora, un solo color todo el descanso')}
+    ${t.dyn ? `<div class="t-pal" role="group" aria-label="Colores">${Object.keys(PAL_N).map(k => `<button data-act="tPal" data-v="${k}" class="${t.pal === k ? 'on' : ''}" aria-pressed="${t.pal === k}">${pal(k)}${PAL_N[k]}</button>`).join('')}</div>${t.pal === 'mio' ? grid(c => t.mine.includes(c), 'Elige los tuyos') : ''}`
+    : `${grid(c => t.solid === c, 'Elige un color')}${sw('tRnd', t.solid === 'azar', 'Al azar', 'Un color distinto en cada descanso')}`}
+    ${sw('tPhr', t.phr, 'Frases')}${sw('tSound', t.sound, 'Sonido al acabar')}`;
+}
 function paintOpt() {
-  if (!T.el) return; const t = C.timer; let p = T.el.querySelector('.t-opt'); T.el.querySelector('[data-act=tOpt]').setAttribute('aria-expanded', !!T.opt);
+  if (!T.el) return; let p = T.el.querySelector('.t-opt'); T.el.querySelector('[data-act=tOpt]').setAttribute('aria-expanded', !!T.opt);
   if (!T.opt) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement('div'); p.className = 't-opt'; T.el.appendChild(p); }
-  p.innerHTML = `<div class="t-obk" data-act="tOpt"></div><div class="t-obox" role="dialog" aria-label="Personalizar el temporizador"><div class="t-oh"><h2>Tu temporizador</h2><button class="ib" data-act="tOpt" aria-label="Cerrar">${I.x}</button></div>
-    <div class="t-sty" role="group" aria-label="Reloj">${Object.keys(STY_N).map(k => `<button data-act="tStyle" data-v="${k}" class="${t.style === k ? 'on' : ''}" aria-pressed="${t.style === k}"><i class="mini m-${k}">${mini(k)}</i>${STY_N[k]}</button>`).join('')}</div>
-    <div class="t-pal" role="group" aria-label="Colores">${Object.keys(PAL).map(k => `<button data-act="tPal" data-v="${k}" class="${t.pal === k ? 'on' : ''}" aria-pressed="${t.pal === k}"><i>${PAL[k].slice(0, 5).map(c => `<b style="background:${c}"></b>`).join('')}</i>${PAL_N[k]}</button>`).join('')}</div>
-    ${sw('tPhr', t.phr, 'Frases')}${sw('tSound', t.sound, 'Sonido al acabar')}</div>`;
+  const y = (p.querySelector('.t-obox') || {}).scrollTop || 0;
+  p.innerHTML = `<div class="t-obk" data-act="tOpt"></div><div class="t-obox ${y || p.dataset.v ? 'still' : ''}" role="dialog" aria-label="Personalizar el temporizador"><div class="t-oh"><h2>Tu temporizador</h2><button class="ib" data-act="tOpt" aria-label="Cerrar">${I.x}</button></div>${timerOpts()}</div>`; p.dataset.v = 1; p.querySelector('.t-obox').scrollTop = y;
 }
-const redraw = () => { T.last = -1; T.col = ''; paintOpt(); };
+const redraw = () => { if (!T.el) return render(); T.last = -1; T.col = ''; paintOpt(); };
+const setT = o => { setCfg('timer', { ...C.timer, ...o }); redraw(); };
 // Color según el tiempo: uno cada 10 s y, en los últimos 10, uno por segundo
-function timerColor(left) { const p = PAL[C.timer.pal] || PAL.arco, s = Math.ceil(left); return s <= 10 ? p[(10 - s + 10) % p.length] : p[Math.floor(s / 10) % p.length]; }
+function timerColor(left) {
+  const c = C.timer, s = Math.ceil(left), n = s <= 10 ? 10 - s : Math.floor(s / 10), seed = (S.loc.timer || {}).seed || 0;
+  if (!c.dyn) return c.solid === 'azar' ? anyCol(seed, 0) : c.solid;
+  if (c.pal === 'azar') return anyCol(seed, s <= 10 ? 100 + s : n);
+  const p = c.pal === 'mio' && c.mine.length > 1 ? c.mine : PAL[c.pal] || PAL.arco; return p[n % p.length];
+}
 function loopTimer() {
   cancelAnimationFrame(T.raf); const t = S.loc.timer; if (!t || !T.el) return;
   const left = tLeft(), s = Math.max(0, Math.ceil(left)), el = T.el;
