@@ -25,6 +25,7 @@ Los textos de la app no usan género para hablar de quien la usa.
 
 - `src/`: el código por partes. `python3 src/build.py` monta `index.html` y `sw.js`.
 - `src/data.js`: ejercicios, sesiones, semanas del plan y comidas.
+- `STRETCH` y `STR_FOR` en `src/data.js`: estiramientos y cuáles tocan según la sesión.
 - `src/avisos.js`, `src/mensajes.js` y `src/apps-script.js`: los avisos y la recepción del pulso. El build los junta en `avisos.js`, que es lo que descarga el Apps Script; si cambia algo, no hay que volver a pegar nada.
 
 Este repositorio es público. Lo que apuntas en la app no está aquí: se guarda en tu dispositivo y en tu Google Sheet.

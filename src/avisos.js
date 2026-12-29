@@ -72,6 +72,12 @@ function due(D, saved, now, sent) {
   if (win(hm(r.gym)) && go) put(`gym:${d}`, pick('gym'), { s: SES[p.ses].n });
   if (win(hm(r.streak)) && go && st.n > 1) put(`streak:${d}`, pick('streak'), { n: st.n });
   if (win(hm(r.crea), 120) && st.lost.includes(addD(d, -1))) put(`lost:${d}`, pick('lost'), { n: st.prev });
+  // Después de entrenar: si se olvida terminar, o si falta el pulso porque no se ha abierto la app del reloj
+  if (r.post !== false && now.ms && now.min < 1410) {
+    const M = 6e4, H = 36e5, end = Math.max(x.last || 0, (x.str || {}).at || 0), miss = (b, h) => b && !(h || {}).avg && now.ms > b + 10 * M && now.ms < b + 5 * H && (now.pulse || 0) < b;
+    if (x.went && x.last && !x.end && now.ms > Math.max(end + 40 * M, (x.at || 0) + 110 * M) && now.ms < end + 6 * H) put(`fin:${d}`, pick('fin'));
+    if (cfg.hrUrl && (x.went && miss(x.end, x.hr) || (x.acts || []).some(q => miss(q.b, q.hr)))) put(`pulso:${d}:${(x.acts || []).filter(q => q.b).length}${x.end ? 'g' : ''}`, pick('pulso'));
+  }
   const a = hm(r.wFrom), b = hm(r.wTo), step = Math.max(1, +r.wEvery || 2) * 60;
   if (r.wOn && a != null && b > a && now.min >= a && now.min <= b) { const slot = Math.floor((now.min - a) / step), into = (now.min - a) % step, goal = waterGoal(D, cfg, d), w = x.water || 0; if (into < 45 && w < goal && w < goal * Math.min(1, (now.min - a + step / 2) / (b - a))) put(`water:${d}:${slot}`, pick('water', slot), { l: dec(w / 1000), g: dec(goal / 1000) }); }
   return out;
@@ -98,9 +104,9 @@ function pulso(e, book, util, cache, lock) {
 function flushHr(book, cache, lock, date) { if (!cache) return; const ks = JSON.parse(cache.get('hrk') || '[]'); if (!ks.length) return; if (lock) lock.tryLock(15000); try { const m = cache.getAll(ks); if (Object.keys(m).length) storeHr(book, m, date); cache.removeAll([...ks, 'hrk']); } finally { if (lock) lock.releaseLock(); } }
 // ----- Lo que llama el Apps Script. Devuelve un resumen sin datos personales -----
 function run(book, http, util, cache, lock) {
-  const ms = Date.now(), [date, h, m] = util.formatDate(new Date(ms), 'Europe/Madrid', 'yyyy-MM-dd H m').split(' '), now = { date, min: +h * 60 + +m };
+  const ms = Date.now(), [date, h, m] = util.formatDate(new Date(ms), 'Europe/Madrid', 'yyyy-MM-dd H m').split(' '), now = { date, min: +h * 60 + +m, ms };
   const tab = book.getSheetByName('AVISOS'), src = book.getSheetByName('DATOS'); if (!tab || !src) throw new Error('Este código va en la hoja «Push On Through · Datos de la app (privado)», no en otra.');
-  const rows = tab.getLastRow() ? tab.getRange(1, 1, tab.getLastRow(), 3).getDisplayValues() : [], one = k => { const r = rows.find(q => q[0] === k); return r && r[1]; };
+  const rows = tab.getLastRow() ? tab.getRange(1, 1, tab.getLastRow(), 3).getDisplayValues() : [], one = k => { const r = rows.find(q => q[0] === k); return r && r[1]; }; now.pulse = Date.parse(String(one('pulso') || '').replace(/^t /, '')) || 0;
   // Señal de vida para que la app sepa que esto funciona
   stamp(tab, 'script'); try { flushHr(book, cache, lock, date); } catch (x) { console.warn(x.message); }
   const subs = rows.map((r, i) => ({ r, row: i + 1 })).filter(q => q.r[0] === 'sub' && q.r[1]).map(q => ({ row: q.row, sub: JSON.parse(q.r[1]) })), keys = { pub: one('vapid_public'), priv: one('vapid_private') };

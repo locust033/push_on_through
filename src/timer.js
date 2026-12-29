@@ -36,14 +36,14 @@ function audio() { try { if (navigator.audioSession) navigator.audioSession.type
 function beep(f = 880, d = .12, when = 0) { if (!C.timer.sound || !AC) return; try { const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = 'triangle'; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
 async function awake(on) { try { if (on) { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } else if (wake) { await wake.release(); wake = null; } } catch (e) {} }
 // kind: 'rest' descanso · 'work' serie por tiempo · 'free' libre
-function startTimer(sec, o = {}) { audio(); S.loc.timer = { end: Date.now() + sec * 1000, total: sec, seed: Math.random(), kind: o.kind || 'rest', next: o.next || '', sip: !!o.sip, done: o.done || null }; T.phr = Math.floor(Math.random() * Math.max(1, C.phrases.length)); T.last = -1; T.opt = false; persist(true); openTimer(); }
+function startTimer(sec, o = {}) { audio(); S.loc.timer = { end: Date.now() + sec * 1000, total: sec, seed: Math.random(), kind: o.kind || 'rest', next: o.next || '', sip: !!o.sip, done: o.done || null }; T.phr = Math.floor(Math.random() * Math.max(1, C.phrases.length)); if (o.sip) { const W = C.phrases.map((p, i) => /agua|beb|trago/i.test(p) ? i : -1).filter(i => i >= 0); if (W.length) T.phr = W[Math.floor(Math.random() * W.length)]; } T.last = -1; T.opt = false; persist(true); openTimer(); }
 const tLeft = () => { const t = S.loc.timer; return !t ? 0 : t.pause != null ? t.pause : (t.end - Date.now()) / 1000; };
 function openTimer() {
-  if (!S.loc.timer) return; awake(true); closeTimerEl(); const el = document.createElement('div'); el.className = 'timer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Temporizador'); document.body.appendChild(el); document.body.classList.add('noscroll'); T.el = el; T.last = -1; T.col = '';
+  if (!S.loc.timer) return; awake(true); closeTimerEl(); const sq = (S.loc.timer.done || {}).stq, q_ = sq && sq[S.loc.timer.done.k], Z = q_ && STRETCH[q_.id], el = document.createElement('div'); el.className = 'timer' + (Z ? ' stretching' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Temporizador'); document.body.appendChild(el); document.body.classList.add('noscroll'); T.el = el; T.last = -1; T.col = '';
   el.innerHTML = `<div class="t-bg"></div><div class="t-wipe"></div><div class="t-top"><button data-act="tMin" class="t-ib" aria-label="Minimizar">${I.down}</button><span class="t-kind"></span><button data-act="tOpt" class="t-ib" aria-label="Personalizar" aria-expanded="false">${I.gear}</button></div>
-  <div class="t-main"><div class="t-num" aria-live="off"></div><p class="t-phr"></p></div><div class="t-gamebox" hidden></div>
-  <div class="t-low"><p class="t-next"></p><div class="t-btns"><button data-act="tAdd" data-v="-15">−15 s</button><button data-act="tPause" class="t-pause"></button><button data-act="tAdd" data-v="15">+15 s</button></div><div class="t-btns two"><button data-act="tBored">${I.game}<span>¿Te aburres?</span></button><button data-act="tSkip">Saltar</button></div>
-  <button class="t-sip" data-act="tSip" hidden>${I.drop}<span>Da un trago: +100 ml</span></button></div>`;
+  <div class="t-main">${Z ? `<div class="t-sn"><b>${Z.n}</b><span>${q_.side ? (q_.side === 1 ? 'Lado izquierdo' : 'Lado derecho') : ''}</span></div><svg viewBox="0 -18 240 214" class="fig t-fig" aria-hidden="true"></svg>` : ''}<div class="t-num" aria-live="off"></div><p class="t-phr"></p></div><div class="t-gamebox" hidden></div>
+  <div class="t-low"><p class="t-next"></p><div class="t-btns"><button data-act="tAdd" data-v="-15">−15 s</button><button data-act="tPause" class="t-pause"></button><button data-act="tAdd" data-v="15">+15 s</button></div><div class="t-btns two">${Z ? '<button data-act="tStop">Dejar de estirar</button>' : `<button data-act="tBored">${I.game}<span>¿Te aburres?</span></button>`}<button data-act="tSkip">Saltar</button></div>
+  <button class="t-sip" data-act="sip" hidden>${sipTxt()}</button></div>`; if (Z) playFig(el.querySelector('.t-fig'), Z.a);
   loopTimer();
 }
 // La partida a medias se guarda para el siguiente descanso
@@ -85,10 +85,10 @@ function loopTimer() {
     const st = C.timer.style, txt = mmss(left), num = el.querySelector('.t-num'); num.className = 't-num s-' + st + (s <= 10 ? ' last' : '') + (txt.length > 3 ? ' long' : '') + (txt[0] === '1' ? ' one' : '');
     num.innerHTML = st === 'digital' ? digital(txt) : st === 'analogico' ? analog(s, t.total) + `<span class="t-small">${txt}</span>` : st === 'redondo' ? `<svg viewBox="0 0 200 200" class="t-ring" aria-hidden="true"><circle cx="100" cy="100" r="92" class="r0"/><circle cx="100" cy="100" r="92" class="r1" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, left / t.total * 100))} 100"/></svg><span>${txt}</span>` : `<span>${txt}</span>`;
     if (!first && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const q = num.querySelector('span:not(.t-small)') || num.firstElementChild; q.animate([{ transform: `scale(${s <= 10 ? 1.28 : 1.05})` }, { transform: 'scale(1)' }], { duration: s <= 10 ? 420 : 240, easing: 'cubic-bezier(.2,.9,.3,1.3)' }); }
-    el.querySelector('.t-kind').textContent = { rest: 'Descanso', work: 'Aguanta', swap: 'Cambia de lado', free: 'Temporizador' }[t.kind];
+    el.querySelector('.t-kind').textContent = { rest: 'Descanso', work: 'Aguanta', swap: 'Cambia de lado', free: 'Temporizador', stretch: 'Estira', stswap: 'Prepárate' }[t.kind] + ((t.done || {}).stq ? `, ${t.done.k + 1} de ${t.done.stq.length}` : '');
     el.querySelector('.t-next').textContent = t.next ? 'Luego: ' + t.next : ''; el.querySelector('.t-pause').textContent = t.pause != null ? 'Seguir' : 'Pausa';
-    el.querySelector('.t-sip').hidden = !t.sip; el.querySelector('[data-act=tBored]').hidden = t.kind === 'work' || t.kind === 'swap';
-    const ph = el.querySelector('.t-phr'); ph.textContent = C.timer.phr && C.phrases.length ? C.phrases[(T.phr + Math.floor((t.total - s) / 25)) % C.phrases.length] : '';
+    el.querySelector('.t-sip').hidden = t.kind !== 'rest'; const bo = el.querySelector('[data-act=tBored]'); if (bo) bo.hidden = t.kind === 'work' || t.kind === 'swap';
+    const ph = el.querySelector('.t-phr'); ph.textContent = (t.done || {}).stq ? STRETCH[t.done.stq[t.done.k].id].cue : C.timer.phr && C.phrases.length ? C.phrases[(T.phr + Math.floor((t.total - s) / 25)) % C.phrases.length] : '';
     if (!first && t.pause == null && s > 0 && s <= 3) beep(660);
   }
   if (left <= 0 && t.pause == null) return endTimer(true);
@@ -98,7 +98,7 @@ function endTimer(rang) {
   const t = S.loc.timer; if (!t) return; const late = (Date.now() - t.end) / 1000; S.loc.timer = null; persist(true); cancelAnimationFrame(T.raf);
   if (rang && late < 4) { beep(990, .16); beep(1320, .3, .17); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) {} }
   if (rang && T.game && T.el) return freeze(t);
-  closeTimerEl(); applyTheme(); const w = t.done;
+  closeTimerEl(); applyTheme(); const w = t.done; if (w && w.stq) return strNext(t, rang, late);
   if (w && w.sec && late < 60) {
     if (t.kind === 'swap') return startWork({ ...w, side: 2 });
     if (rang && w.side === 1) return startTimer(8, { kind: 'swap', next: `${EX[w.id].n}, el otro lado`, done: w });
@@ -106,6 +106,19 @@ function endTimer(rang) {
   if (w && w.went && rang) { finishTimed(w); if (late < 60 && UI.ses && UI.ses.d === w.d && UI.open && curEx().i && curEx().i.id === w.id) { render(); return afterSet(); } }
   render(); if (rang && t.kind === 'rest' && late < 60) toast('¡A por la siguiente!');
 }
+// ----- Estirar: una cadena de temporizadores, con 6 s para colocarse entre uno y otro -----
+const strSec = (id, len = C.strLen) => { const s = STRETCH[id].s; return len === 'c' ? (s > 40 ? 30 : 20) : len === 'l' ? (s > 40 ? 60 : 40) : s; };
+const strIds = (d, set) => (STR_FOR[set || SES[planOf(S.d, C, d).ses].k] || STR_FOR.rest);
+const strOn = ids => ids.filter(k => !C.strOff.includes(k));
+const strMin = ids => Math.max(1, Math.round(ids.reduce((s, k) => s + (strSec(k) + 6) * (STRETCH[k].one ? 2 : 1), 0) / 60));
+const strLab = q => STRETCH[q.id].n + (q.side ? (q.side === 1 ? ', lado izquierdo' : ', lado derecho') : '');
+function startStretch(d, ids, back) { const stq = ids.flatMap(id => STRETCH[id].one ? [{ id, side: 1 }, { id, side: 2 }] : [{ id }]); if (stq.length) strStep({ stq, k: 0, d, back, tot: 0 }, 'stswap'); }
+function strStep(w, kind) { const n = w.stq[w.k + 1]; startTimer(kind === 'stswap' ? 6 : strSec(w.stq[w.k].id), { kind, done: w, next: n ? strLab(n) : 'Listo' }); }
+function strNext(t, rang, late) {
+  const w = { ...t.done }; if (t.kind === 'stretch') w.tot += Math.max(0, Math.min(t.total, rang ? t.total : t.total - (t.pause != null ? t.pause : Math.max(0, (t.end - Date.now()) / 1000))));
+  if (rang && late > 90) return strEnd(w); if (t.kind === 'stswap') return strStep(w, 'stretch'); w.k++; return w.k < w.stq.length ? strStep(w, 'stswap') : strEnd(w, 1);
+}
+function strEnd(w, full) { if (w.tot > 10) setDay(w.d, 'str', { s: Math.round(((day(w.d).str || {}).s || 0) + w.tot), at: Date.now() }); render(); if (w.tot > 10) toast(full ? 'Estiramientos hechos' : 'Apuntado lo que has estirado'); if (w.back) A.endSes({ dataset: { d: w.d } }); }
 // Se acaba el descanso en mitad de una partida: todo se congela en gris y toca volver
 const BACK = ['Back to work', 'Time to lift', 'Break’s over'];
 function freeze(t) {

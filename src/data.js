@@ -124,7 +124,18 @@ const TIPS = {
   eve: ['Mañana hay partido: hoy carga de hidratos.'],
 };
 
-const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses'];
+const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses', 'Un trago de agua y seguimos', 'Agua entre series, fuerza en la siguiente', 'Bebe un poco cada dos series'];
+// Estiramientos: a = figura, s = segundos, one = por lado. Gemelo y sóleo van siempre y duran más
+const STRETCH = {
+  gem: { n: 'Gemelo', a: 'stgem', one: 1, s: 45, cue: 'Pierna de atrás recta y talón pegado al suelo' },
+  sol: { n: 'Sóleo', a: 'stsol', one: 1, s: 45, cue: 'Igual, pero dobla la rodilla de atrás' },
+  isq: { n: 'Isquios', a: 'stham', one: 1, s: 30, cue: 'Talón apoyado y espalda recta. Inclínate desde la cadera' },
+  cua: { n: 'Cuádriceps', a: 'stquad', one: 1, s: 30, cue: 'Talón al glúteo, sin forzar la rodilla. Si molesta, sáltalo' },
+  glu: { n: 'Glúteo', a: 'stglu', one: 1, s: 30, cue: 'Lleva la rodilla hacia el hombro contrario' },
+  pec: { n: 'Pecho', a: 'stpec', one: 1, s: 30, cue: 'Brazo atrás en la pared y gira el cuerpo al otro lado' },
+  dor: { n: 'Espalda', a: 'stlat', s: 40, cue: 'Manos apoyadas, cadera atrás y pecho hacia el suelo' },
+};
+const STR_FOR = { leg: ['gem', 'sol', 'isq', 'cua', 'glu'], torso: ['gem', 'sol', 'pec', 'dor'], rec: ['gem', 'sol', 'isq', 'glu'], rest: ['gem', 'sol', 'isq', 'glu'], gem: ['gem', 'sol'] };
 const CHALLENGES = { leg: ['bici', 'plancha', 'mov'], torso: ['brazos', 'plancha', 'bici'], rec: ['bici', 'mov', 'plancha'] };
 const CHAL = { bici: ['Bici suave', '10 min a ritmo de charla'], plancha: ['Plancha', '3 × 40 s'], brazos: ['Brazos extra', '2 series de curl y 2 de tríceps'], mov: ['Movilidad', '8 min de cadera y tobillo'] };
 
@@ -178,7 +189,7 @@ const dow = s => dOf(s).getDay();
 const monday = s => addD(s, -((dow(s) + 6) % 7));
 const diffD = (a, b) => Math.round((dOf(b) - dOf(a)) / 864e5);
 const CFG0 = { start: PLAN_START, week: { 1: 'legA', 2: 'pushA', 3: 'rest', 4: 'legB', 5: 'rest', 6: 'pullB', 0: 'rec' }, foot: [2, 3, 5], shifts: [], goal: 'volumen', setAdj: 0, restAdj: 0, water: null, waterPlus: null, kLo: null, kHi: null,
-  rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30' } };
+  rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30', post: true } };
 // Motivo de no ir ('rodilla' es el nombre antiguo de 'lesion')
 const skipOf = x => !x || x.went ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '';
 const SKIP = { enferma: 'Enfermedad', lesion: 'Lesión' };

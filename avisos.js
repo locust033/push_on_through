@@ -126,7 +126,18 @@ const TIPS = {
   eve: ['Mañana hay partido: hoy carga de hidratos.'],
 };
 
-const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses'];
+const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses', 'Un trago de agua y seguimos', 'Agua entre series, fuerza en la siguiente', 'Bebe un poco cada dos series'];
+// Estiramientos: a = figura, s = segundos, one = por lado. Gemelo y sóleo van siempre y duran más
+const STRETCH = {
+  gem: { n: 'Gemelo', a: 'stgem', one: 1, s: 45, cue: 'Pierna de atrás recta y talón pegado al suelo' },
+  sol: { n: 'Sóleo', a: 'stsol', one: 1, s: 45, cue: 'Igual, pero dobla la rodilla de atrás' },
+  isq: { n: 'Isquios', a: 'stham', one: 1, s: 30, cue: 'Talón apoyado y espalda recta. Inclínate desde la cadera' },
+  cua: { n: 'Cuádriceps', a: 'stquad', one: 1, s: 30, cue: 'Talón al glúteo, sin forzar la rodilla. Si molesta, sáltalo' },
+  glu: { n: 'Glúteo', a: 'stglu', one: 1, s: 30, cue: 'Lleva la rodilla hacia el hombro contrario' },
+  pec: { n: 'Pecho', a: 'stpec', one: 1, s: 30, cue: 'Brazo atrás en la pared y gira el cuerpo al otro lado' },
+  dor: { n: 'Espalda', a: 'stlat', s: 40, cue: 'Manos apoyadas, cadera atrás y pecho hacia el suelo' },
+};
+const STR_FOR = { leg: ['gem', 'sol', 'isq', 'cua', 'glu'], torso: ['gem', 'sol', 'pec', 'dor'], rec: ['gem', 'sol', 'isq', 'glu'], rest: ['gem', 'sol', 'isq', 'glu'], gem: ['gem', 'sol'] };
 const CHALLENGES = { leg: ['bici', 'plancha', 'mov'], torso: ['brazos', 'plancha', 'bici'], rec: ['bici', 'mov', 'plancha'] };
 const CHAL = { bici: ['Bici suave', '10 min a ritmo de charla'], plancha: ['Plancha', '3 × 40 s'], brazos: ['Brazos extra', '2 series de curl y 2 de tríceps'], mov: ['Movilidad', '8 min de cadera y tobillo'] };
 
@@ -180,7 +191,7 @@ const dow = s => dOf(s).getDay();
 const monday = s => addD(s, -((dow(s) + 6) % 7));
 const diffD = (a, b) => Math.round((dOf(b) - dOf(a)) / 864e5);
 const CFG0 = { start: PLAN_START, week: { 1: 'legA', 2: 'pushA', 3: 'rest', 4: 'legB', 5: 'rest', 6: 'pullB', 0: 'rec' }, foot: [2, 3, 5], shifts: [], goal: 'volumen', setAdj: 0, restAdj: 0, water: null, waterPlus: null, kLo: null, kHi: null,
-  rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30' } };
+  rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30', post: true } };
 // Motivo de no ir ('rodilla' es el nombre antiguo de 'lesion')
 const skipOf = x => !x || x.went ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '';
 const SKIP = { enferma: 'Enfermedad', lesion: 'Lesión' };
@@ -287,6 +298,8 @@ const MSG = {
   streak: [['Tu racha de {n} está en peligro', 'Aún te da tiempo. ¿O movemos la sesión de día?'], ['{n} seguidas y contando', 'No la dejes caer hoy: entra y decide.']],
   lost: [['Tu racha se puede salvar', 'Haz un reto corto en la próxima sesión y sigue en {n}.']],
   match: [['Día de partido', 'Come 3 o 4 h antes, bebe bien y calienta 15 min.']],
+  fin: [['¿Ya has terminado?', 'Cierra la sesión y mira tu resumen.'], ['Falta el punto final', 'Pulsa Terminar sesión y te cuento cómo ha ido.']],
+  pulso: [['Falta tu pulso', 'Abre un momento Salud de Huawei y llega solo.'], ['Tu corazón tiene algo que contarte', 'Entra en Salud de Huawei y mira tu curva.']],
   hello: [['Avisos activados', 'Te recordaré la creatina, el agua y tu sesión.']],
 };
 
@@ -364,6 +377,12 @@ function due(D, saved, now, sent) {
   if (win(hm(r.gym)) && go) put(`gym:${d}`, pick('gym'), { s: SES[p.ses].n });
   if (win(hm(r.streak)) && go && st.n > 1) put(`streak:${d}`, pick('streak'), { n: st.n });
   if (win(hm(r.crea), 120) && st.lost.includes(addD(d, -1))) put(`lost:${d}`, pick('lost'), { n: st.prev });
+  // Después de entrenar: si se olvida terminar, o si falta el pulso porque no se ha abierto la app del reloj
+  if (r.post !== false && now.ms && now.min < 1410) {
+    const M = 6e4, H = 36e5, end = Math.max(x.last || 0, (x.str || {}).at || 0), miss = (b, h) => b && !(h || {}).avg && now.ms > b + 10 * M && now.ms < b + 5 * H && (now.pulse || 0) < b;
+    if (x.went && x.last && !x.end && now.ms > Math.max(end + 40 * M, (x.at || 0) + 110 * M) && now.ms < end + 6 * H) put(`fin:${d}`, pick('fin'));
+    if (cfg.hrUrl && (x.went && miss(x.end, x.hr) || (x.acts || []).some(q => miss(q.b, q.hr)))) put(`pulso:${d}:${(x.acts || []).filter(q => q.b).length}${x.end ? 'g' : ''}`, pick('pulso'));
+  }
   const a = hm(r.wFrom), b = hm(r.wTo), step = Math.max(1, +r.wEvery || 2) * 60;
   if (r.wOn && a != null && b > a && now.min >= a && now.min <= b) { const slot = Math.floor((now.min - a) / step), into = (now.min - a) % step, goal = waterGoal(D, cfg, d), w = x.water || 0; if (into < 45 && w < goal && w < goal * Math.min(1, (now.min - a + step / 2) / (b - a))) put(`water:${d}:${slot}`, pick('water', slot), { l: dec(w / 1000), g: dec(goal / 1000) }); }
   return out;
@@ -390,9 +409,9 @@ function pulso(e, book, util, cache, lock) {
 function flushHr(book, cache, lock, date) { if (!cache) return; const ks = JSON.parse(cache.get('hrk') || '[]'); if (!ks.length) return; if (lock) lock.tryLock(15000); try { const m = cache.getAll(ks); if (Object.keys(m).length) storeHr(book, m, date); cache.removeAll([...ks, 'hrk']); } finally { if (lock) lock.releaseLock(); } }
 // ----- Lo que llama el Apps Script. Devuelve un resumen sin datos personales -----
 function run(book, http, util, cache, lock) {
-  const ms = Date.now(), [date, h, m] = util.formatDate(new Date(ms), 'Europe/Madrid', 'yyyy-MM-dd H m').split(' '), now = { date, min: +h * 60 + +m };
+  const ms = Date.now(), [date, h, m] = util.formatDate(new Date(ms), 'Europe/Madrid', 'yyyy-MM-dd H m').split(' '), now = { date, min: +h * 60 + +m, ms };
   const tab = book.getSheetByName('AVISOS'), src = book.getSheetByName('DATOS'); if (!tab || !src) throw new Error('Este código va en la hoja «Push On Through · Datos de la app (privado)», no en otra.');
-  const rows = tab.getLastRow() ? tab.getRange(1, 1, tab.getLastRow(), 3).getDisplayValues() : [], one = k => { const r = rows.find(q => q[0] === k); return r && r[1]; };
+  const rows = tab.getLastRow() ? tab.getRange(1, 1, tab.getLastRow(), 3).getDisplayValues() : [], one = k => { const r = rows.find(q => q[0] === k); return r && r[1]; }; now.pulse = Date.parse(String(one('pulso') || '').replace(/^t /, '')) || 0;
   // Señal de vida para que la app sepa que esto funciona
   stamp(tab, 'script'); try { flushHr(book, cache, lock, date); } catch (x) { console.warn(x.message); }
   const subs = rows.map((r, i) => ({ r, row: i + 1 })).filter(q => q.r[0] === 'sub' && q.r[1]).map(q => ({ row: q.row, sub: JSON.parse(q.r[1]) })), keys = { pub: one('vapid_public'), priv: one('vapid_private') };

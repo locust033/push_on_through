@@ -6,5 +6,7 @@ const MSG = {
   streak: [['Tu racha de {n} está en peligro', 'Aún te da tiempo. ¿O movemos la sesión de día?'], ['{n} seguidas y contando', 'No la dejes caer hoy: entra y decide.']],
   lost: [['Tu racha se puede salvar', 'Haz un reto corto en la próxima sesión y sigue en {n}.']],
   match: [['Día de partido', 'Come 3 o 4 h antes, bebe bien y calienta 15 min.']],
+  fin: [['¿Ya has terminado?', 'Cierra la sesión y mira tu resumen.'], ['Falta el punto final', 'Pulsa Terminar sesión y te cuento cómo ha ido.']],
+  pulso: [['Falta tu pulso', 'Abre un momento Salud de Huawei y llega solo.'], ['Tu corazón tiene algo que contarte', 'Entra en Salud de Huawei y mira tu curva.']],
   hello: [['Avisos activados', 'Te recordaré la creatina, el agua y tu sesión.']],
 };
