@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.6', '2026-12-29', ['Modo prueba: una sesión de mentira que no cuenta ni se guarda']],
   ['0.5', '2026-12-29', ['Si acaba el descanso mientras juegas, la partida se congela: back to work', 'La partida se guarda para el siguiente descanso']],
   ['0.4', '2026-12-29', ['Enfermedad y lesión como motivos', 'Textos sin género en toda la app', 'Versiones con número y novedades']],
   ['0.3', '2026-12-29', ['Sincronización entre móvil y ordenador, con aviso si falla', 'Iconos de mascarilla y lesión en el calendario', 'Semana sin fútbol: comida y agua se ajustan', 'Frase nueva: No excuses']],

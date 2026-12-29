@@ -7,8 +7,10 @@ let S = { d: {}, t: {}, cfg: {}, ct: {}, tests: {}, tt: {}, dirty: {}, loc: { db
 { const raw = ls.get(LS_KEY); if (raw && raw.d) S = { ...S, ...raw, loc: { ...S.loc, ...raw.loc } }; }
 const deep = (a, b) => { const o = { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) ? { ...a[k], ...b[k] } : b[k]; return o; };
 let C = {}; const refreshC = () => { C = deep({ ...CFG0, ...CFG_UI }, S.cfg); }; refreshC();
+// Modo prueba: todo funciona, pero no se guarda ni se sube nada. Al salir (o al cerrar la app) vuelve lo que había.
+let DEMO = false;
 let saveT = null;
-function persist(now) { clearTimeout(saveT); const f = () => ls.set(LS_KEY, S); if (now) f(); else saveT = setTimeout(f, 200); }
+function persist(now) { if (DEMO) return; clearTimeout(saveT); const f = () => ls.set(LS_KEY, S); if (now) f(); else saveT = setTimeout(f, 200); }
 const today = () => isoD(new Date());
 const day = d => S.d[d] || {};
 function setDay(date, field, val) { (S.d[date] = S.d[date] || {})[field] = val; (S.t[date] = S.t[date] || {})[field] = Date.now(); S.dirty['d:' + date] = 1; persist(); queueSync(); }
@@ -99,7 +101,7 @@ const netOk = () => fetch('manifest.webmanifest?t=' + Date.now(), { cache: 'no-s
 const inUse = () => UI.ses || UI.test || UI.sheet || T.el || S.loc.timer || document.hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
 const setSt = s => { SYNC.st = s; paintSync(); return false; };
 async function renew() {
-  if (!S.loc.db || ready() || renewing) return false;
+  if (!S.loc.db || ready() || renewing || DEMO) return false;
   if (!canSilent() || inUse()) return setSt('auth');
   renewing = true; const ok = await netOk(); renewing = false;
   if (!ok) return setSt('net'); if (inUse()) return setSt('auth');
@@ -136,9 +138,9 @@ function mergeState(o) {
   refreshC();
 }
 let syncing = false, again = false, syncT = null;
-function queueSync(ms = 2500) { if (!S.loc.db) return; if (SYNC.st === 'ok') SYNC.st = 'wait'; clearTimeout(syncT); syncT = setTimeout(() => sync(), ms); }
+function queueSync(ms = 2500) { if (!S.loc.db || DEMO) return; if (SYNC.st === 'ok') SYNC.st = 'wait'; clearTimeout(syncT); syncT = setTimeout(() => sync(), ms); }
 async function sync() {
-  if (!S.loc.db) return; if (syncing) { again = true; return; }
+  if (!S.loc.db || DEMO) return; if (syncing) { again = true; return; }
   if (!ready()) { SYNC.st = 'auth'; paintSync(); return; }
   syncing = true; SYNC.st = 'busy'; paintSync(); let changed = false; const sent = { ...S.dirty };
   try {

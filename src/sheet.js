@@ -157,8 +157,8 @@ function statsValues() {
   return out;
 }
 let statT = null, statBusy = false;
-function queueStats(ms = 20000) { clearTimeout(statT); statT = setTimeout(() => pushStats().catch(e => console.warn('stats', e)), ms); }
-async function pushStats() { if (!C.stats || !ready() || statBusy) return; statBusy = true; try { if ((C.statsV || 1) < 3) { try { await gapi(`/${C.stats}:batchUpdate`, 'POST', { requests: statsFormat().v2 }); } catch (e) { console.warn('stats', e); } setCfg('statsV', 3); } await gapi(`/${C.stats}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() }); S.loc.statsAt = Date.now(); persist(); } finally { statBusy = false; } }
+function queueStats(ms = 20000) { if (DEMO) return; clearTimeout(statT); statT = setTimeout(() => pushStats().catch(e => console.warn('stats', e)), ms); }
+async function pushStats() { if (DEMO || !C.stats || !ready() || statBusy) return; statBusy = true; try { if ((C.statsV || 1) < 3) { try { await gapi(`/${C.stats}:batchUpdate`, 'POST', { requests: statsFormat().v2 }); } catch (e) { console.warn('stats', e); } setCfg('statsV', 3); } await gapi(`/${C.stats}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() }); S.loc.statsAt = Date.now(); persist(); } finally { statBusy = false; } }
 async function createStats() {
   const r = await gapi('', 'POST', { properties: { title: 'Push On Through · Estadísticas', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: statsSheets() }); const id = r.spreadsheetId, bad = [];
   setCfg('stats', id); setCfg('statsV', 3);

@@ -1,5 +1,5 @@
 // Funciona sin cobertura y recibe los avisos con la app cerrada
-const VERSION = 'pushon-3e3bc53821';
+const VERSION = 'pushon-17acf94569';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './fonts/archivo.woff2', './fonts/fredoka.woff2', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('pushon-') && x !== VERSION).map(x => caches.delete(x)))).then(() => self.clients.claim())));
