@@ -118,11 +118,13 @@ const TIPS = {
   gym: ['Reparte la proteína en 4 o 5 comidas.', 'Cena completa en las 2 h después de entrenar.'],
   foot: ['Día suave: come normal y bebe bien.'],
   rest: ['Día de descanso: el músculo se construye hoy, no te quedes corta.', 'Buen día para dejar cocinado arroz y pollo.'],
+  sick: ['Come lo que te entre y bebe poco a poco. Hoy no hace falta llegar a ningún número.'],
+  hurt: ['No recortes comida: para recuperarte también hacen falta energía y proteína.'],
   match: ['Come 3 o 4 h antes, con hidratos y poca fibra.'],
   eve: ['Mañana hay partido: hoy carga de hidratos.'],
 };
 
-const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start'];
+const DEFAULT_PHRASES = ['Push on through', "Aim for the sky and you'll reach the stars", 'There might not always be a way out, but there is always a new start', 'No excuses'];
 const CHALLENGES = { leg: ['bici', 'plancha', 'mov'], torso: ['brazos', 'plancha', 'bici'], rec: ['bici', 'mov', 'plancha'] };
 const CHAL = { bici: ['Bici suave', '10 min a ritmo de charla'], plancha: ['Plancha', '3 × 40 s'], brazos: ['Brazos extra', '2 series de curl y 2 de tríceps'], mov: ['Movilidad', '8 min de cadera y tobillo'] };
 
@@ -135,6 +137,9 @@ const monday = s => addD(s, -((dow(s) + 6) % 7));
 const diffD = (a, b) => Math.round((dOf(b) - dOf(a)) / 864e5);
 const CFG0 = { start: PLAN_START, week: { 1: 'legA', 2: 'pushA', 3: 'rest', 4: 'legB', 5: 'rest', 6: 'pullB', 0: 'rec' }, foot: [2, 3, 5], shifts: [], water: 2200, waterPlus: 500,
   rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30' } };
+// Motivo de no ir ('rodilla' es el nombre antiguo de 'lesion')
+const skipOf = x => !x || x.went ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '';
+const SKIP = { enferma: 'Enferma', lesion: 'Lesión' };
 // Qué toca un día. D = datos guardados por día
 function planOf(D, cfg, date) {
   const x = D[date] || {}; if (date < cfg.start && !x.plan) return { ses: 'rest', foot: false, before: true, match: x.match || null };
@@ -144,14 +149,24 @@ function planOf(D, cfg, date) {
 const isGym = ses => SES[ses].k === 'leg' || SES[ses].k === 'torso';
 function weekNo(cfg, date) { let n = Math.floor(diffD(monday(cfg.start), monday(date)) / 7) + 1; for (const s of cfg.shifts || []) if (monday(date) >= s) n--; return n; }
 const weekOf = (cfg, date) => { const n = weekNo(cfg, date); return n < 1 ? { ...WEEKS[0], no: 1 } : n <= WEEKS.length ? { ...WEEKS[n - 1], no: n } : { ...WEEK_KEEP, no: n }; };
-const waterGoal = (D, cfg, date) => { const p = planOf(D, cfg, date); return cfg.water + (isGym(p.ses) || p.foot || p.match ? cfg.waterPlus : 0); };
+// Lo que de verdad hay ese día: si no vas por enfermedad o lesión, no cuenta ni el gimnasio ni el fútbol
+const loadOf = (D, cfg, date) => { const p = planOf(D, cfg, date), s = skipOf(D[date]); return s ? { p, s, gym: false, foot: false, match: false } : { p, s, gym: isGym(p.ses), foot: p.foot, match: !!p.match }; };
+// Agua: base, más un extra si entrenas y otro si es doble sesión. Enferma también conviene beber más.
+function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0); return cfg.water + (n || l.s === 'enferma' ? cfg.waterPlus : 0) + (n > 1 ? 300 : 0); }
+const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol'].filter(Boolean); return l.s === 'enferma' ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ') : 'Día sin entreno'; };
 function kcalOf(D, cfg, date) {
-  const p = planOf(D, cfg, date), eve = !!planOf(D, cfg, addD(date, 1)).match, gym = isGym(p.ses);
-  const kind = p.match ? 'match' : eve ? 'eve' : gym && p.foot ? 'double' : p.foot && dow(date) === 3 ? 'cardio' : gym ? 'gym' : p.foot ? 'foot' : 'rest';
-  const hi = ['match', 'eve', 'double', 'cardio'].includes(kind); const mid = hi ? cfg.kHi || 2850 : cfg.kLo || 2600;
-  return { kind, hi, mid, lo: mid - 150, up: mid + 150, prot: hi ? 145 : 140, why: { match: 'Partido', eve: 'Víspera de partido', double: 'Gimnasio y fútbol', cardio: 'Fútbol con cardio', gym: 'Gimnasio', foot: 'Fútbol suave', rest: 'Sin entreno' }[kind] };
+  const l = loadOf(D, cfg, date), eve = !!planOf(D, cfg, addD(date, 1)).match, base = cfg.kLo || 2600;
+  const kind = l.s === 'enferma' ? 'sick' : l.s === 'lesion' ? 'hurt' : l.match ? 'match' : eve ? 'eve' : l.gym && l.foot ? 'double' : l.foot && dow(date) === 3 ? 'cardio' : l.gym ? 'gym' : l.foot ? 'foot' : 'rest';
+  const hi = ['match', 'eve', 'double', 'cardio'].includes(kind), mid = hi ? cfg.kHi || 2850 : ['rest', 'sick', 'hurt'].includes(kind) ? base - 150 : base;
+  return { kind, hi, mid, lo: mid - (kind === 'sick' ? 450 : 150), up: mid + 150, prot: hi ? 145 : 140, why: { sick: 'Enferma', hurt: 'Lesión', match: 'Partido', eve: 'Víspera de partido', double: 'Gimnasio y fútbol', cardio: 'Fútbol con cardio', gym: 'Gimnasio', foot: 'Fútbol suave', rest: 'Sin entreno' }[kind] };
 }
-// Racha de gimnasio: días planificados cumplidos seguidos. Un fallo la corta salvo que se recupere con un reto o sea por la rodilla o enfermedad.
+// Compara la semana con la semana tipo: cuánto cambian comida y agua si hay más o menos fútbol
+function weekShift(D, cfg, date) {
+  const m = monday(date), ds = [0, 1, 2, 3, 4, 5, 6].map(i => addD(m, i)), D0 = {}; for (const d of ds) { const { foot, ...r } = D[d] || {}; D0[d] = r; }
+  const cnt = Q => ds.filter(d => planOf(Q, cfg, d).foot).length, av = f => Math.round(ds.reduce((s, d) => s + f(d), 0) / 7);
+  return { now: cnt(D), usual: cnt(D0), k: av(d => kcalOf(D, cfg, d).mid), k0: av(d => kcalOf(D0, cfg, d).mid), w: av(d => waterGoal(D, cfg, d)), w0: av(d => waterGoal(D0, cfg, d)) };
+}
+// Racha de gimnasio: días planificados cumplidos seguidos. Un fallo la corta salvo que se recupere con un reto o sea por lesión o enfermedad.
 function streakOf(D, cfg, today) {
   let n = 0, best = 0, lost = [], prev = 0;
   for (let d = cfg.start; d <= today; d = addD(d, 1)) {
@@ -184,4 +199,4 @@ function dayExercises(D, cfg, date, ses, noJumps) {
   if (x.order) { const ix = i => { const k = x.order.indexOf(i.base || i.id); return k < 0 ? 99 : k; }; out.sort((a, b) => ix(a) - ix(b)); }
   return { list: out, w, testDay };
 }
-if (typeof module !== 'undefined') module.exports = { EX, SES, planOf, isGym, waterGoal, kcalOf, streakOf, habitStreak, weekOf, weekNo, dayExercises, CFG0, addD, dow, isoD, monday, diffD };
+if (typeof module !== 'undefined') module.exports = { EX, SES, skipOf, weekShift, planOf, isGym, waterGoal, kcalOf, streakOf, habitStreak, weekOf, weekNo, dayExercises, CFG0, addD, dow, isoD, monday, diffD };

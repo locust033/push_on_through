@@ -93,6 +93,19 @@ function signIn(silent) {
   location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams(o);
 }
 const canSilent = () => AUTH.ever && S.loc.db && navigator.onLine !== false && Date.now() - (ls.get(SILENT_FAIL) || 0) > 10 * 60e3 && !S.loc.timer;
+// El permiso de Google dura una hora. Se renueva solo al abrir o volver a la app, o cuando llevas un rato sin tocarla; nunca en mitad de una sesión.
+let renewing = false, lastAct = 0;
+const netOk = () => fetch('manifest.webmanifest?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then(r => r.ok).catch(() => false);
+const inUse = () => UI.ses || UI.test || UI.sheet || T.el || S.loc.timer || document.hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
+const setSt = s => { SYNC.st = s; paintSync(); return false; };
+async function renew() {
+  if (!S.loc.db || ready() || renewing) return false;
+  if (!canSilent() || inUse()) return setSt('auth');
+  renewing = true; const ok = await netOk(); renewing = false;
+  if (!ok) return setSt('net'); if (inUse()) return setSt('auth');
+  try { sessionStorage.setItem('pushon-ui', JSON.stringify({ tab: UI.tab, cal: UI.cal, calDay: UI.calDay, food: UI.food, foodView: UI.foodView, y: scrollY })); } catch (e) {}
+  signIn(true); return true;
+}
 function signOut() { Object.assign(AUTH, { token: null, exp: 0, ever: false }); ls.set(AUTH_KEY, AUTH); SYNC.st = 'off'; render(); }
 async function gapi(path, method = 'GET', body) {
   if (!ready()) throw { code: 'auth' };
@@ -102,17 +115,26 @@ async function gapi(path, method = 'GET', body) {
   if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} throw { code: r.status === 404 ? 'gone' : r.status === 403 ? 'denied' : 'api', msg: m || 'HTTP ' + r.status }; }
   return r.json();
 }
-const errTxt = e => ({ auth: 'La sesión de Google ha caducado. Entra otra vez.', net: 'Sin conexión. Todo queda guardado aquí y se subirá luego.', gone: 'No encuentro la hoja. Revisa el enlace en Ajustes.', denied: 'Tu cuenta no puede editar esa hoja.' }[e && e.code] || 'Google Sheets: ' + ((e && (e.msg || e.message)) || 'error desconocido'));
+const errTxt = e => /parse range/i.test((e && e.msg) || '') ? 'Esa no es la hoja privada. Copia el enlace desde Ajustes en tu otro dispositivo.' : ({ auth: 'La sesión de Google ha caducado. Entra otra vez.', net: 'Sin conexión. Todo queda guardado aquí y se subirá luego.', gone: 'No encuentro la hoja. Revisa el enlace en Ajustes.', denied: 'Tu cuenta no puede editar esa hoja.' }[e && e.code] || 'Google Sheets: ' + ((e && (e.msg || e.message)) || 'error desconocido'));
 const RQ = encodeURIComponent;
 
 // ----- Hoja privada: una fila por día, gana lo último que se tocó -----
 async function createDb() {
   const r = await gapi('', 'POST', { properties: { title: 'Push On Through · Datos de la app (privado)', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: [{ properties: { sheetId: 1, title: 'DATOS', gridProperties: { rowCount: 2000, columnCount: 2, frozenRowCount: 1 } } }, { properties: { sheetId: 2, title: 'AVISOS', gridProperties: { rowCount: 500, columnCount: 3 } } }] });
   await gapi(`/${r.spreadsheetId}/values/${RQ('DATOS!A1:B1')}?valueInputOption=RAW`, 'PUT', { values: [['clave', 'datos']] });
-  S.loc.db = r.spreadsheetId; for (const d in S.d) S.dirty['d:' + d] = 1; S.dirty.cfg = 1; if (Object.keys(S.tests).length) S.dirty.tests = 1; persist(true);
+  S.loc.db = r.spreadsheetId; markAll(); persist(true);
 }
 function merge(lv, lt, rv, rt) { let ch = false, up = false; for (const k of new Set([...Object.keys(lt), ...Object.keys(rt || {})])) { const a = lt[k] || 0, b = (rt || {})[k] || 0; if (b > a) { lv[k] = rv[k]; lt[k] = b; ch = true; } else if (a > b) up = true; } return { ch, up }; }
 const flatTests = () => { const v = {}; for (const k in S.tt) { const [d, id] = k.split('|'); v[k] = (S.tests[d] || {})[id]; } return v; };
+const markAll = () => { for (const d in S.d) S.dirty['d:' + d] = 1; S.dirty.cfg = 1; if (Object.keys(S.tests).length) S.dirty.tests = 1; };
+const dbCode = () => (S.loc.db || '').slice(-5);
+// Junta otro estado con este, campo a campo: gana lo último que se tocó
+function mergeState(o) {
+  for (const d in o.d || {}) if (/^\d{4}-\d\d-\d\d$/.test(d)) { S.d[d] = S.d[d] || {}; S.t[d] = S.t[d] || {}; merge(S.d[d], S.t[d], o.d[d], (o.t || {})[d] || {}); }
+  merge(S.cfg, S.ct, o.cfg || {}, o.ct || {});
+  for (const k in o.tt || {}) { const [d, id] = k.split('|'); if ((S.tt[k] || 0) < o.tt[k]) { (S.tests[d] = S.tests[d] || {})[id] = ((o.tests || {})[d] || {})[id]; S.tt[k] = o.tt[k]; } }
+  refreshC();
+}
 let syncing = false, again = false, syncT = null;
 function queueSync(ms = 2500) { if (!S.loc.db) return; if (SYNC.st === 'ok') SYNC.st = 'wait'; clearTimeout(syncT); syncT = setTimeout(() => sync(), ms); }
 async function sync() {

@@ -32,7 +32,8 @@ html = f'''<!DOCTYPE html>
 </body>
 </html>
 '''
-(R / 'index.html').write_text(html, encoding='utf-8')
 v = hashlib.sha1(html.encode()).hexdigest()[:10]
+html = html.replace('__V__', v[:6])
+(R / 'index.html').write_text(html, encoding='utf-8')
 (R / 'sw.js').write_text(rd('sw.js').replace('__V__', v), encoding='utf-8')
 print('index.html', len(html) // 1024, 'KB', v)
