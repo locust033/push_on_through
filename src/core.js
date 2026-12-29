@@ -1,7 +1,7 @@
 // ===== ESTADO =====
 // Todo se guarda en el móvil y, si entras con Google, en tu hoja privada. El código no lleva datos personales.
 const LS_KEY = 'pushon-v1', AUTH_KEY = 'pushon-auth', STATE_KEY = 'pushon-oauth', SILENT_FAIL = 'pushon-silent-fail';
-const CFG_UI = { theme: 'lima', mode: 'auto', shape: 'round', accent: '#8a3ffc', timer: { style: 'redondo', dyn: true, pal: 'arco', solid: '#00a99d', mine: ['#e4002b', '#ffc400', '#0091e6'], own: [], phr: true, sound: true }, phrases: DEFAULT_PHRASES.slice(), leg: '', spot: {}, foods: [], showK: true, autoRest: true, yt: {}, stats: '', phys: 0, game: 'salta' };
+const CFG_UI = { theme: 'lima', mode: 'auto', shape: 'round', accent: '#8a3ffc', timer: { style: 'redondo', dyn: true, pal: 'arco', solid: '#00a99d', mine: ['#e4002b', '#ffc400', '#0091e6'], own: [], phr: true, sound: true }, phrases: DEFAULT_PHRASES.slice(), leg: '', spot: {}, music: null, foods: [], showK: true, autoRest: true, yt: {}, stats: '', phys: 0, game: 'salta' };
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 let S = { d: {}, t: {}, cfg: {}, ct: {}, tests: {}, tt: {}, dirty: {}, loc: { db: '', best: {}, timer: null, asked: 0 } };
 { const raw = ls.get(LS_KEY); if (raw && raw.d) S = { ...S, ...raw, loc: { ...S.loc, ...raw.loc } }; }
@@ -75,7 +75,9 @@ function parseHealth(txt) {
   return Object.keys(o).length ? o : null;
 }
 const ytId = u => { const m = String(u || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; };
-const spotUrl = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(playlist|album|track|artist)\/([A-Za-z0-9]+)/) || String(u || '').match(/spotify:(playlist|album|track|artist):([A-Za-z0-9]+)/); return m ? `https://open.spotify.com/${m[1]}/${m[2]}` : ''; };
+const spotUrl = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(playlist|album|track|artist)\/([A-Za-z0-9]+)/) || String(u || '').match(/spotify:(playlist|album|track|artist):([A-Za-z0-9]+)/); if (m) return `https://open.spotify.com/${m[1]}/${m[2]}`; const s = String(u || '').match(/https:\/\/spotify\.link\/([A-Za-z0-9]+)/); return s ? s[0] : ''; };
+// Música por estilos. Los enlaces antiguos (torso, pierna, cualquier día) se conservan como un estilo más
+const music = () => C.music || [...['Reggaetón', 'Chill', 'Disco'].map(n => ({ n, u: '' })), ...[['torso', 'Torso'], ['leg', 'Pierna'], ['any', 'Cualquier día']].filter(([k]) => C.spot[k]).map(([k, n]) => ({ n, u: C.spot[k] }))];
 const sheetId = u => { const m = String(u || '').match(/\/d\/([\w-]{20,})/) || String(u || '').match(/^([\w-]{20,})$/); return m ? m[1] : ''; };
 
 // ===== GOOGLE =====
