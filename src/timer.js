@@ -35,7 +35,9 @@ function openTimer() {
   <button class="t-sip" data-act="tSip" hidden>${I.drop}<span>Da un trago: +100 ml</span></button><div class="t-cust"></div></div>`;
   paintCust(); loopTimer();
 }
-function closeTimerEl() { if (T.game) { T.game.stop(); T.game = null; } if (T.el) { T.el.remove(); T.el = null; } document.body.classList.remove('noscroll'); }
+// La partida a medias se guarda para el siguiente descanso
+function stopGame() { if (!T.game) return; T.saved = T.saved || {}; T.saved[T.game.id] = T.game.save(); T.game.stop(); T.game = null; }
+function closeTimerEl() { stopGame(); if (T.el) { T.el.remove(); T.el = null; } document.body.classList.remove('noscroll'); }
 function paintCust() { if (!T.el) return; const t = C.timer;
   T.el.querySelector('.t-cust').innerHTML = `<div class="t-row" role="group" aria-label="Estilo">${Object.keys(STY_N).map(k => `<button data-act="tStyle" data-v="${k}" class="${t.style === k ? 'on' : ''}" aria-pressed="${t.style === k}">${STY_N[k]}</button>`).join('')}</div><div class="t-row pals" role="group" aria-label="Colores">${Object.keys(PAL).map(k => `<button data-act="tPal" data-v="${k}" class="${t.pal === k ? 'on' : ''}" aria-pressed="${t.pal === k}" aria-label="${PAL_N[k]}" style="background:linear-gradient(90deg,${PAL[k].slice(0, 5).map((c, i) => `${c} ${i * 20}% ${(i + 1) * 20}%`).join(',')})"></button>`).join('')}<button data-act="tPhr" class="${t.phr ? 'on' : ''}" aria-pressed="${!!t.phr}">Frases</button></div>`;
   T.last = -1; T.col = ''; }
@@ -62,45 +64,55 @@ function loopTimer() {
 function endTimer(rang) {
   const t = S.loc.timer; if (!t) return; const late = (Date.now() - t.end) / 1000; S.loc.timer = null; persist(true); cancelAnimationFrame(T.raf);
   if (rang && late < 4) { beep(990, .16); beep(1320, .3, .17); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) {} }
+  if (rang && T.game && T.el) return freeze(t);
   closeTimerEl(); applyTheme(); if (t.done && rang) finishTimed(t.done, t.total); render(); if (rang && t.kind === 'rest' && late < 60) toast('¡A por la siguiente!');
+}
+// Se acaba el descanso en mitad de una partida: todo se congela en gris y toca volver
+const BACK = ['Back to work', 'Time to lift', 'Break’s over'];
+function freeze(t) {
+  T.game.pause(); const el = T.el; el.classList.add('frozen'); const d = document.createElement('div'); d.className = 't-frz'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'Fin del descanso');
+  d.innerHTML = `<p class="t-back">${BACK[Math.floor(Math.random() * BACK.length)]}</p>${t.next ? `<p class="t-frn">Ahora: ${esc(t.next)}</p>` : ''}<button data-act="tBack" disabled>Vamos</button>${T.game.save() ? '<p class="t-frs">Tu partida se queda guardada para el próximo descanso</p>' : ''}`;
+  // medio segundo sin botón, para no cerrarlo sin querer con el último toque del juego
+  el.appendChild(d); setTimeout(() => { const b = d.querySelector('button'); b.disabled = false; b.focus({ preventScroll: true }); }, 600);
 }
 // Con el temporizador minimizado sigue contando en la barra de abajo
 setInterval(() => { const t = S.loc.timer; if (!t || T.el) return; const c = document.querySelector('.t-chip b'); if (c) c.textContent = mmss(tLeft()); if (t.pause == null && t.end <= Date.now()) endTimer(true); else if (t.pause == null && tLeft() <= 3 && tLeft() > 0) beep(660, .09); }, 1000);
 
 // ===== MINIJUEGOS PARA EL DESCANSO =====
 function openGame(which) {
-  const box = T.el && T.el.querySelector('.t-gamebox'); if (!box) return; if (T.game) T.game.stop(); setCfg('game', which); T.el.classList.add('playing'); box.hidden = false;
+  const box = T.el && T.el.querySelector('.t-gamebox'); if (!box) return; stopGame(); setCfg('game', which); T.el.classList.add('playing'); box.hidden = false;
   box.innerHTML = `<div class="g-tabs"><button data-act="gPick" data-v="salta" class="${which === 'salta' ? 'on' : ''}">Pesa saltarina</button><button data-act="gPick" data-v="raya" class="${which === 'raya' ? 'on' : ''}">Tres en raya</button><button data-act="gClose" aria-label="Cerrar juego">${I.x}</button></div><div class="g-stage"></div>`;
-  T.game = (which === 'raya' ? gameRaya : gameSalta)(box.querySelector('.g-stage'));
+  T.game = (which === 'raya' ? gameRaya : gameSalta)(box.querySelector('.g-stage'), (T.saved || {})[which]); T.game.id = which;
 }
-function closeGame() { if (T.game) { T.game.stop(); T.game = null; } if (T.el) { T.el.classList.remove('playing'); T.el.querySelector('.t-gamebox').hidden = true; } }
+function closeGame() { stopGame(); if (T.el) { T.el.classList.remove('playing'); T.el.querySelector('.t-gamebox').hidden = true; } }
 // La pesa salta de plataforma en plataforma y esquiva discos. Un toque = salto; dos toques = doble salto.
-function gameSalta(stage) {
+function gameSalta(stage, saved) {
   stage.innerHTML = `<canvas aria-label="Juego: toca para saltar"></canvas><p class="g-hint">Toca para saltar. Dos toques, doble salto.</p>`; const cv = stage.querySelector('canvas'), x = cv.getContext('2d'), W = 360, H = 230; let run = true, raf, last = performance.now();
   const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; x.scale(dpr, dpr);
-  let g; const reset = () => { g = { y: 120, vy: 0, jumps: 0, sc: 0, v: 128, dead: 0, t: 0, pl: [{ x: -20, w: 330, y: 176, c: 0, d: [] }], rot: 0 }; }; reset();
+  let g; const reset = () => { g = { y: 120, vy: 0, jumps: 0, sc: 0, v: 128, dead: 0, t: 0, pl: [{ x: -20, w: 330, y: 176, c: 0, d: [] }], rot: 0 }; }; reset(); if (saved) g = { ...saved, wait: 1 };
   const add = () => { const p = g.pl[g.pl.length - 1], gap = 44 + Math.random() * (34 + g.v * .16), w = 110 + Math.random() * 130, y = Math.max(104, Math.min(190, p.y + (Math.random() * 74 - 37))), d = []; if (w > 165 && g.sc > 6 && Math.random() < .6) d.push(w * (.5 + Math.random() * .22)); g.pl.push({ x: p.x + p.w + gap, w, y, d }); };
-  const jump = e => { if (e) e.preventDefault(); if (g.dead) { if (g.t - g.dead > .45) reset(); return; } if (g.jumps < 2) { g.vy = g.jumps ? -300 : -345; g.jumps++; } };
+  const jump = e => { if (e) e.preventDefault(); if (!run) return; if (g.wait) { g.wait = 0; return; } if (g.dead) { if (g.t - g.dead > .45) reset(); return; } if (g.jumps < 2) { g.vy = g.jumps ? -300 : -345; g.jumps++; } };
   const key = e => { if (e.code === 'Space' || e.code === 'ArrowUp') jump(e); };
   cv.addEventListener('pointerdown', jump); addEventListener('keydown', key);
   const face = (px, py, r) => { x.save(); x.translate(px, py); x.rotate(r); x.lineWidth = 6; x.strokeStyle = x.fillStyle; x.beginPath(); x.arc(0, -15, 9, Math.PI, 0); x.lineTo(8, -6); x.moveTo(-9, -15); x.lineTo(-8, -6); x.stroke(); x.beginPath(); x.arc(0, 2, 15, 0, 7); x.fill(); x.fillStyle = g.ink === '#ffffff' ? '#111' : '#fff'; if (g.dead) { x.fillRect(-8, -1, 5, 2.4); x.fillRect(3, -1, 5, 2.4); } else { x.beginPath(); x.arc(-5, 0, 2.6, 0, 7); x.arc(5, 0, 2.6, 0, 7); x.fill(); } x.beginPath(); x.lineWidth = 2; x.strokeStyle = x.fillStyle; x.arc(0, g.dead ? 10 : 4, 4, g.dead ? Math.PI : .2, g.dead ? 0 : Math.PI - .2); x.stroke(); x.restore(); };
   const step = now => { if (!run) return; const dt = Math.min(.034, (now - last) / 1000); last = now; g.t += dt; g.ink = getComputedStyle(T.el || document.body).getPropertyValue('--ti').trim() || '#fff';
-    if (!g.dead) { g.v = Math.min(270, g.v + dt * 4); g.sc += dt * g.v / 60; const oy = g.y; g.vy += 900 * dt; g.y += g.vy * dt; for (const p of g.pl) { p.x -= g.v * dt; }
+    if (!g.dead && !g.wait) { g.v = Math.min(270, g.v + dt * 4); g.sc += dt * g.v / 60; const oy = g.y; g.vy += 900 * dt; g.y += g.vy * dt; for (const p of g.pl) { p.x -= g.v * dt; }
       if (g.pl[0].x + g.pl[0].w < -30) g.pl.shift(); while (g.pl[g.pl.length - 1].x < W + 60) add();
       for (const p of g.pl) { if (g.vy >= 0 && 76 > p.x && 56 < p.x + p.w && oy + 17 <= p.y + 2 && g.y + 17 >= p.y) { g.y = p.y - 17; g.vy = 0; g.jumps = 0; } for (const d of p.d) if (Math.abs(p.x + d - 66) < 19 && g.y + 14 > p.y - 24) g.dead = g.t; }
       g.rot = g.jumps ? g.rot + dt * 7 : 0; if (g.y > H + 30) g.dead = g.t; if (g.dead) { const b = Math.floor(g.sc); if (b > (S.loc.best.salta || 0)) { S.loc.best.salta = b; persist(); } } }
     x.clearRect(0, 0, W, H); x.fillStyle = g.ink; for (const p of g.pl) { x.globalAlpha = .9; x.beginPath(); x.roundRect(p.x, p.y, p.w, 12, 5); x.fill(); x.globalAlpha = .28; x.fillRect(p.x + 14, p.y + 12, 7, H); x.fillRect(p.x + p.w - 21, p.y + 12, 7, H); x.globalAlpha = 1; for (const d of p.d) { x.beginPath(); x.roundRect(p.x + d - 5, p.y - 26, 10, 26, 3); x.fill(); x.beginPath(); x.roundRect(p.x + d - 11, p.y - 19, 5, 19, 2); x.fill(); } }
     face(66, Math.min(g.y, H + 40), g.rot); x.fillStyle = g.ink; x.font = '700 20px Archivo, sans-serif'; x.textAlign = 'right'; x.fillText(Math.floor(g.sc) + ' m', W - 12, 28); x.font = '600 12px Archivo, sans-serif'; x.globalAlpha = .75; x.fillText('Récord: ' + (S.loc.best.salta || 0) + ' m', W - 12, 46); x.globalAlpha = 1;
+    if (g.wait) { x.textAlign = 'center'; x.font = '800 24px Archivo, sans-serif'; x.fillText('Toca para seguir', W / 2, 92); }
     if (g.dead) { x.textAlign = 'center'; x.font = '800 24px Archivo, sans-serif'; x.fillText('Toca y otra vez', W / 2, 92); }
     raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step);
-  return { stop() { run = false; cancelAnimationFrame(raf); removeEventListener('keydown', key); }, state: () => g };
+  return { stop() { run = false; cancelAnimationFrame(raf); removeEventListener('keydown', key); }, pause() { run = false; cancelAnimationFrame(raf); }, save: () => g.dead || g.sc < 1 ? null : g, state: () => g };
 }
-function gameRaya(stage) {
+function gameRaya(stage, saved) {
   let b, over; const LN = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]; const win = p => LN.find(l => l.every(i => b[i] === p)), free = () => b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
   const pick = p => { for (const l of LN) { const e = l.filter(i => !b[i]); if (e.length === 1 && l.filter(i => b[i] === p).length === 2) return e[0]; } return -1; };
   const cpu = () => { let i = pick('O'); if (i < 0 && Math.random() < .8) i = pick('X'); const f = free(); if (i < 0) i = !b[4] && Math.random() < .6 ? 4 : f[Math.floor(Math.random() * f.length)]; b[i] = 'O'; };
   const paint = () => { const w = win('X') || win('O'); stage.innerHTML = `<div class="raya">${b.map((v, i) => `<button data-i="${i}" aria-label="Casilla ${i + 1}${v ? ', ' + v : ''}" class="${w && w.includes(i) ? 'w' : ''}">${v === 'X' ? '<svg viewBox="0 0 40 40"><path d="M9 9l22 22M31 9L9 31"/></svg>' : v === 'O' ? '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/></svg>' : ''}</button>`).join('')}</div><p class="g-hint">${over || 'Eres la X. Te toca.'}</p>`; };
   const reset = () => { b = Array(9).fill(''); over = ''; paint(); }; const score = S.loc.best.raya || 0;
   const click = e => { const t = e.target.closest('[data-i]'); if (over) return reset(); if (!t || b[+t.dataset.i]) return; b[+t.dataset.i] = 'X'; if (win('X')) { S.loc.best.raya = (S.loc.best.raya || 0) + 1; persist(); over = `¡Ganas! Llevas ${S.loc.best.raya}. Toca para otra.`; } else if (!free().length) over = 'Empate. Toca para otra.'; else { cpu(); if (win('O')) over = 'Gana la máquina. Toca para la revancha.'; else if (!free().length) over = 'Empate. Toca para otra.'; } paint(); };
-  stage.addEventListener('click', click); reset(); return { stop() { stage.removeEventListener('click', click); }, score };
+  stage.addEventListener('click', click); reset(); if (saved) { b = saved; paint(); } return { stop() { stage.removeEventListener('click', click); }, pause() { stage.removeEventListener('click', click); }, save: () => over || !b.some(Boolean) ? null : [...b], score };
 }
