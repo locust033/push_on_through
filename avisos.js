@@ -27,14 +27,15 @@ const EX = {
   ohtri: { n: 'Tríceps en polea por encima de la cabeza', a: 'ohtri', g: 'Tríceps', s: 3, r: [10, 12], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos apuntando al frente', 'Estira del todo'], alt: ['pushdown', 'skull'], yt: 'extensión de tríceps en polea sobre la cabeza' },
 
   rdl: { n: 'Peso muerto rumano', a: 'rdl', g: 'Isquios', s: 4, r: [6, 8], d: 150, tp: [3, 1, 1], inc: 2.5, cue: ['Cadera atrás', 'Espalda neutra', 'Barra rozando las piernas'], alt: ['legcurl', 'hipthrust'], yt: 'peso muerto rumano técnica' },
-  bulgarian: { n: 'Sentadilla búlgara', a: 'bulgarian', g: 'Cuádriceps', s: 3, r: [8, 8], d: 90, tp: [3, 1, 1], one: 1, inc: 2, cue: ['Peso en el pie de delante', 'Inclina algo el tronco si molesta el tendón'], alt: ['legpress1', 'stepup'], yt: 'sentadilla búlgara técnica' },
+  bulgarian: { n: 'Sentadilla búlgara', a: 'bulgarian', g: 'Cuádriceps', s: 3, r: [8, 8], d: 90, tp: [3, 1, 1], one: 1, inc: 2, cue: ['Peso en el pie de delante', 'Deja que la rodilla se adelante, sin levantar el talón', 'Si molesta el tendón, inclina algo el tronco'], alt: ['legpress1', 'stepup'], yt: 'sentadilla búlgara técnica' },
   stepup: { n: 'Subida al cajón', a: 'stepup', g: 'Cuádriceps', s: 3, r: [8, 10], d: 90, tp: [3, 0, 1], one: 1, inc: 2, cue: ['Empuja con la pierna de arriba', 'Baja despacio'], alt: ['bulgarian'], yt: 'step up técnica' },
+  stepdown: { n: 'Bajar del escalón a una pierna', a: 'stepdown', g: 'Cuádriceps', s: 2, r: [8, 10], d: 75, tp: [4, 0, 1], one: 1, bw: 1, cue: ['Escalón de 15 a 20 cm', 'Baja en 4 s, sin dejarte caer', 'Roza el suelo con el talón y sube', 'La rodilla no se va hacia dentro'], alt: ['stepup', 'chair1'], yt: 'step down excéntrico a una pierna' },
   hipthrust: { n: 'Hip thrust', a: 'hipthrust', g: 'Glúteo', s: 3, r: [8, 10], d: 120, tp: [3, 0, 1], inc: 5, cue: ['Pausa de 1 s arriba', 'Barbilla recogida'], alt: ['bridge1', 'rdl'], yt: 'hip thrust técnica' },
   bridge1: { n: 'Puente de glúteo a una pierna', a: 'bridge1', g: 'Glúteo', s: 3, r: [10, 15], d: 60, tp: [2, 0, 1], one: 1, bw: 1, cue: ['Empuja con el talón', 'Cadera nivelada'], alt: ['hipthrust'], yt: 'puente de glúteo a una pierna' },
   nordic: { n: 'Curl nórdico asistido', a: 'nordic', g: 'Isquios', s: 3, r: [4, 5], d: 120, tp: [4, 0, 1], bw: 1, cue: ['Apoya la tibia, no la rótula', 'Frena todo lo que puedas'], alt: ['slidecurl', 'legcurl'], yt: 'curl nórdico asistido' },
   slidecurl: { n: 'Curl femoral deslizante', a: 'slidecurl', g: 'Isquios', s: 3, r: [8, 8], d: 90, tp: [3, 0, 1], bw: 1, cue: ['Cadera arriba todo el rato', 'Desliza despacio'], alt: ['legcurl'], yt: 'curl femoral deslizante' },
   copen: { n: 'Plancha copenhague', a: 'copen', g: 'Core', s: 2, r: [15, 20], u: 's', d: 60, one: 1, bw: 1, cue: ['Apoya la rodilla; el pie, desde la semana 4', 'Cadera arriba'], alt: ['sideplank'], yt: 'copenhagen plank técnica' },
-  chair1: { n: 'Levantarse de silla a una pierna', a: 'chair1', g: 'Cuádriceps', s: 2, r: [10, 22], d: 90, tp: [3, 0, 1], one: 1, bw: 1, cue: ['Para 2 repeticiones antes del fallo', 'Objetivo: más de 22 con cada pierna'], alt: ['stepup'], yt: 'single leg sit to stand' },
+  chair1: { n: 'Sentadilla a una pierna al cajón', a: 'chair1', g: 'Cuádriceps', s: 2, r: [10, 22], d: 90, tp: [3, 0, 1], one: 1, bw: 1, cue: ['Toca el cajón con el glúteo, sin sentarte', 'Sube solo con esa pierna, sin impulso', 'Para 2 antes del fallo. Meta: más de 22'], alt: ['stepdown', 'stepup'], yt: 'sentadilla a una pierna al cajón' },
 
   pullup: { n: 'Dominadas asistidas', a: 'pullup', g: 'Espalda', s: 4, r: [5, 8], d: 120, tp: [3, 1, 1], inc: -2.5, cue: ['Con goma o máquina', 'Pecho hacia la barra'], alt: ['pulldown'], yt: 'dominadas asistidas técnica' },
   incline: { n: 'Press inclinado con mancuernas', a: 'incline', g: 'Pecho', s: 3, r: [8, 10], d: 120, tp: [3, 1, 1], inc: 1, cue: ['Banco a unos 30°', 'Escápulas juntas'], alt: ['dbbench', 'pushup'], yt: 'press inclinado mancuernas técnica' },
@@ -58,7 +59,9 @@ const EX = {
   j_quick: { n: 'Laterales rápidos', a: 'latquick', g: 'Saltos', s: 3, r: [15, 15], u: 's', d: 60, bw: 1, j: 1, cue: ['Pasos cortos y rápidos', 'Cadera baja'], yt: 'lateral quick hops' },
   j_go: { n: 'Salto y arrancada a la señal', a: 'jumpgo', g: 'Saltos', s: 3, r: [4, 4], d: 75, bw: 1, j: 1, cue: ['Cae y arranca sin pensar', 'Primeros pasos cortos'], yt: 'jump to sprint drill' },
 
-  bike: { n: 'Bici suave', a: 'bike', g: 'Movilidad', s: 1, r: [900, 900], u: 's', d: 0, bw: 1, cue: ['Podrías hablar sin ahogarte'], yt: 'bici estática postura' },
+  bike: { n: 'Bici suave', a: 'bike', g: 'Movilidad', s: 1, r: [15, 15], u: 'min', d: 0, bw: 1, cue: ['Podrías hablar sin ahogarte'], alt: ['backwalk', 'stairs'], yt: 'bici estática postura' },
+  backwalk: { n: 'Cinta caminando de espaldas', a: 'backwalk', g: 'Cardio', s: 1, r: [8, 8], u: 'min', d: 0, bw: 1, cue: ['Empieza a 1,5 o 2 km/h y agárrate', 'Ponte la pinza de seguridad', 'Pasos cortos: primero la puntera, luego el talón', 'Si va fácil, sube un poco la inclinación'], alt: ['stairs', 'bike'], yt: 'caminar de espaldas en cinta rodilla' },
+  stairs: { n: 'Máquina de escaleras', a: 'stairs', g: 'Cardio', s: 1, r: [8, 8], u: 'min', d: 0, bw: 1, cue: ['Apoya el pie entero, así no cargas el gemelo', 'No te cuelgues de las barras', 'A un ritmo en el que puedas decir frases cortas'], alt: ['backwalk', 'bike'], yt: 'máquina de escaleras técnica' },
   mobhip: { n: 'Movilidad de cadera', a: 'mobhip', g: 'Movilidad', s: 2, r: [45, 45], u: 's', d: 15, bw: 1, one: 1, cue: ['Aprieta el glúteo de atrás'], yt: 'movilidad de cadera media rodilla' },
   mobankle: { n: 'Movilidad de tobillo', a: 'mobankle', g: 'Movilidad', s: 2, r: [45, 45], u: 's', d: 15, bw: 1, one: 1, cue: ['El talón no se levanta'], yt: 'movilidad de tobillo rodilla a la pared' },
   bal1: { n: 'Equilibrio a una pierna', a: 'bal1', g: 'Movilidad', s: 2, r: [30, 30], u: 's', d: 15, bw: 1, one: 1, cue: ['Mueve la cabeza a los lados y luego arriba y abajo'], yt: 'equilibrio a una pierna con movimiento de cabeza' },
@@ -66,9 +69,9 @@ const EX = {
 // Sesiones. 'J' = bloque de saltos de la semana
 const SES = {
   legA: { n: 'Pierna A', k: 'leg', sub: 'Cuádriceps y saltos', ex: ['J', 'squat', 'legpress1', 'legext', 'legcurl', 'calf1', 'sideplank'], min: 75 },
-  pushA: { n: 'Torso A', k: 'torso', sub: 'Pecho, hombro y brazos', ex: ['dbbench', 'csrow', 'dbpress', 'pulldown', 'latraise', 'ezcurl', 'ohtri'], min: 70 },
-  legB: { n: 'Pierna B', k: 'leg', sub: 'Isquios, glúteo y saltos', ex: ['J', 'rdl', 'bulgarian', 'hipthrust', 'nordic', 'copen', 'chair1'], min: 75 },
-  pullB: { n: 'Torso B', k: 'torso', sub: 'Espalda, hombro y brazos', ex: ['pullup', 'incline', 'cablerow', 'latraise', 'facepull', 'inclcurl', 'skull', 'hammer', 'pushdown', 'pallof'], min: 75 },
+  pushA: { n: 'Torso A', k: 'torso', sub: 'Pecho, hombro y brazos', ex: ['dbbench', 'csrow', 'dbpress', 'pulldown', 'latraise', 'ezcurl', 'ohtri', 'backwalk'], min: 80 },
+  legB: { n: 'Pierna B', k: 'leg', sub: 'Isquios, glúteo y saltos', ex: ['J', 'rdl', 'bulgarian', 'stepdown', 'hipthrust', 'nordic', 'copen', 'chair1'], min: 80 },
+  pullB: { n: 'Torso B', k: 'torso', sub: 'Espalda, hombro y brazos', ex: ['pullup', 'incline', 'cablerow', 'latraise', 'facepull', 'inclcurl', 'skull', 'hammer', 'pushdown', 'pallof', 'stairs'], min: 85 },
   rec: { n: 'Recuperación', k: 'rec', sub: 'Bici, movilidad y equilibrio', ex: ['bike', 'mobhip', 'mobankle', 'bal1'], min: 30 },
   rest: { n: 'Descanso', k: 'rest', sub: 'Hoy toca parar', ex: [], min: 0 },
 };
@@ -90,7 +93,7 @@ const PLAN_FIX = { '2027-02-04': 'rec' };
 // Tests: lr = una medida por pierna, thr = simetría mínima (%), min = mínimo por pierna, ok = sí/no
 const TESTS = [
   { id: 'swell', n: 'Sin hinchazón', ok: 1 },
-  { id: 'ext', n: 'Extensión de cuádriceps, 8 repeticiones', lr: 'kg', thr: 90, ge: 1 },
+  { id: 'ext', n: 'Extensión de cuádriceps, 5 repeticiones', lr: 'kg', thr: 90, ge: 1 },
   { id: 'hop', n: 'Salto a una pierna', lr: 'cm', thr: 95 },
   { id: 'triple', n: 'Triple salto', lr: 'cm', thr: 95 },
   { id: 'cross', n: 'Triple salto cruzado', lr: 'cm', thr: 95 },
@@ -102,6 +105,12 @@ const TESTS = [
   { id: 'head', n: 'Con ganas y sin miedo a chocar o girar', ok: 1 },
   { id: 'physio', n: 'Puntuación de vuelta al deporte con tu fisio, más de 95', ok: 1 },
 ];
+
+// Prueba de fuerza con guía: 5 repeticiones al límite, primero la pierna buena. La de curl es un extra y no cuenta entre los 12
+const RMT = { ext: { n: 'Extensión de cuádriceps', ex: 'legext', kg: 15 }, curl: { n: 'Curl femoral', ex: 'legcurl', kg: 12.5 } };
+const CURL = { id: 'curl', n: 'Curl femoral, 5 repeticiones', lr: 'kg', thr: 90, ge: 1 };
+// Segundos de una repetición o de un rato, según se mida en segundos o en minutos
+const secOf = (id, r) => (+r || 0) * (EX[id].u === 'min' ? 60 : 1), uOf = id => EX[id].u === 'min' ? ' min' : EX[id].u ? ' s' : '';
 
 // Comidas: ideas intercambiables con kcal y proteína estimadas
 const SLOTS = [['des', 'Desayuno'], ['mm', 'Media mañana'], ['com', 'Comida'], ['mer', 'Merienda'], ['cen', 'Cena']];
@@ -152,7 +161,7 @@ const CHAL = { bici: ['Bici suave', '10 min a ritmo de charla'], plancha: ['Plan
 // · Agua: depende de lo que se suda, no del objetivo; por eso cambia poco (EFSA 2010; ACSM 2007).
 // rest: descanso por tipo de ejercicio. B básico pesado de pierna · C varios músculos a la vez · A un solo músculo
 const STYLES = {
-  volumen: { n: 'Volumen', t: 'Ganar músculo sin acumular mucha grasa', k: [2600, 2850], prot: [140, 145], water: 2200, plus: 600, rest: { B: 150, C: 120, A: 90 }, add: { legB: ['calfpress'] } },
+  volumen: { n: 'Volumen', t: 'Ganar músculo sin acumular mucha grasa', k: [2600, 2850], prot: [140, 145], water: 2200, plus: 600, rest: { B: 150, C: 120, A: 90 } },
   equilibrado: { n: 'Equilibrado', t: 'Fuerza y músculo, manteniendo el peso', k: [2450, 2700], prot: [140, 145], water: 2200, plus: 500, rest: { B: 180, C: 120, A: 75 } },
   definicion: { n: 'Definición', t: 'Perder algo de grasa sin perder músculo', k: [2250, 2500], prot: [145, 150], water: 2400, plus: 500, rest: { B: 120, C: 90, A: 75 }, r: { B: [6, 8], C: [8, 12], A: [12, 15] } },
 };
@@ -179,7 +188,7 @@ const roundTo = (v, inc) => { const i = Math.abs(inc) || 1; return Math.max(i, M
 function startKg(cfg, id) { const q = RX[id], e = EX[id]; if (!q) return null; if (q[2] === 'h') return q[1]; const r = rx(cfg, id).r, m = (r[0] + r[1]) / 2; return roundTo(q[1] * (1 + 13 / 30) / (1 + (m + 3) / 30), 'pq'.includes(q[2]) ? 2.5 : e.inc); }
 // Minutos de una lista de ejercicios: calentar, hacer las series y descansar (en las superseries se descansa una vez por pareja)
 function minsOf(list) {
-  let t = 600; list.forEach((i, n) => { const e = EX[i.id], rep = e.tp ? e.tp[0] + e.tp[1] + e.tp[2] : 4, nx = list[n + 1], pair = e.ss && nx && EX[nx.id].ss === e.ss; t += i.s * ((e.u ? (i.r[0] + i.r[1]) / 2 : (i.r[0] + i.r[1]) / 2 * rep) * (e.one ? 2 : 1) + (pair ? 10 : i.d)); });
+  let t = 600; list.forEach((i, n) => { const e = EX[i.id], rep = e.tp ? e.tp[0] + e.tp[1] + e.tp[2] : 4, nx = list[n + 1], pair = e.ss && nx && EX[nx.id].ss === e.ss; t += i.s * ((e.u ? secOf(i.id, (i.r[0] + i.r[1]) / 2) : (i.r[0] + i.r[1]) / 2 * rep) * (e.one ? 2 : 1) + (pair ? 10 : i.d)); });
   return Math.round(t / 300) * 5;
 }
 

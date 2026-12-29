@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.17', '2026-12-29', ['Ejercicios para la rodilla: bajar del escalón, escaleras y cinta de espaldas', 'Prueba de fuerza con guía: cuánto levanta cada pierna y si llegas al 90 %']],
   ['0.16', '2026-12-29', ['Resumen al terminar: tiempo, series, kilos, agua, récords y pulso', 'Estiramientos con guía, con los gemelos primero', 'Apunta lo que bebes durante el entreno', 'Aviso si se te olvida terminar o traer el pulso']],
   ['0.15', '2026-12-29', ['El pulso llega solo, sin copiar ni pegar', 'Apartado Salud: la curva de cada entreno, lo que te sube cada ejercicio y lo que recuperas en los descansos']],
   ['0.14', '2026-12-29', ['Pulso solo del rato en que entrenas, minuto a minuto', 'Correr, bici y otras actividades']],
