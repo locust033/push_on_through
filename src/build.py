@@ -1,9 +1,10 @@
-# Monta index.html y sw.js a partir de src/. Uso: python3 src/build.py
+# Monta index.html, sw.js y avisos.js a partir de src/. Uso: python3 src/build.py
 import hashlib, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent
 rd = lambda f: (R / 'src' / f).read_text(encoding='utf-8')
 data = '\n'.join(l for l in rd('data.js').splitlines() if not l.startswith('if (typeof module'))
-js = '\n'.join([data, rd('versiones.js'), rd('anim.js'), rd('sheet.js'), rd('core.js'), rd('timer.js'), rd('ui.js'), 'boot();'])
+script = rd('apps-script.js').replace('\\', '\\\\').replace('`', '\\`').replace('${', '\\${')
+js = '\n'.join([data, rd('versiones.js'), f'const APPS_SCRIPT = `{script}`;', rd('anim.js'), rd('sheet.js'), rd('core.js'), rd('timer.js'), rd('ui.js'), 'boot();'])
 html = f'''<!DOCTYPE html>
 <html lang="es" data-theme="lima" data-mode="light">
 <head>
@@ -35,4 +36,6 @@ html = f'''<!DOCTYPE html>
 v = hashlib.sha1(html.encode()).hexdigest()[:10]
 (R / 'index.html').write_text(html, encoding='utf-8')
 (R / 'sw.js').write_text(rd('sw.js').replace('__V__', v), encoding='utf-8')
+# Lo que descarga el Apps Script de la hoja privada para mandar los avisos
+(R / 'avisos.js').write_text("// Generado por src/build.py. No lo edites aquí.\n(function () { 'use strict';\n" + '\n'.join([data, rd('mensajes.js'), rd('avisos.js')]) + '\nreturn { run };\n})()\n', encoding='utf-8')
 print('index.html', len(html) // 1024, 'KB', v)

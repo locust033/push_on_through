@@ -10,10 +10,9 @@ En el iPhone: ábrela en Safari, Compartir, Añadir a pantalla de inicio.
 
 1. **Web.** Settings → Pages → Deploy from a branch → `main` y `/ (root)`.
 2. **Entrar con Google.** En Google Cloud → APIs y servicios → Credenciales → tu cliente web, añade `https://locust033.github.io/push_on_through/` a los URI de redireccionamiento autorizados. Luego, en la app: Ajustes → Entrar y crear mis hojas.
-3. **Avisos.**
-   - Comparte la hoja «Push On Through · Datos de la app (privado)» como editor con el correo de tu cuenta de servicio (`client_email` del JSON).
-   - En Settings → Secrets and variables → Actions, crea `GOOGLE_SA` (el JSON de la cuenta de servicio) y `SHEET` (el enlace de esa hoja).
-   - En la app instalada: Ajustes → Activar avisos.
+3. **Avisos.** Los manda un Apps Script de la hoja privada, cada 10 minutos.
+   - En el móvil, con la app instalada: Ajustes → Avisos → Activar avisos.
+   - En el ordenador: Ajustes → Avisos → Copiar el código. En la hoja «Push On Through · Datos de la app (privado)»: Extensiones → Apps Script, pegar, guardar y Ejecutar.
 
 ## Versiones
 
@@ -25,6 +24,6 @@ Los textos de la app no usan género para hablar de quien la usa.
 
 - `src/`: el código por partes. `python3 src/build.py` monta `index.html` y `sw.js`.
 - `src/data.js`: ejercicios, sesiones, semanas del plan y comidas.
-- `avisos/`: los recordatorios, que envía GitHub Actions cada 10 minutos.
+- `src/avisos.js`, `src/mensajes.js` y `src/apps-script.js`: los avisos. El build los junta en `avisos.js`, que es lo que descarga el Apps Script; si cambia algo, no hay que volver a pegar nada.
 
 Este repositorio es público. Lo que apuntas en la app no está aquí: se guarda en tu dispositivo y en tu Google Sheet.
