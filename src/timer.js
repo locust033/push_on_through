@@ -7,8 +7,13 @@ const PAL = {
   lima: ['#2b3a00', '#4f6b00', '#7fa600', '#b2d900', '#d8f500', '#f1ff66', '#b2d900', '#7fa600', '#d8f500', '#1a2400'],
   gris: ['#111111', '#2b2b2b', '#4a4a4a', '#6e6e6e', '#979797', '#c4c4c4', '#ececec', '#979797', '#4a4a4a', '#000000'],
 };
-const PAL_N = { arco: 'Arcoíris', fuego: 'Fuego', cielo: 'Cielo', lima: 'Lima', gris: 'Grises', azar: 'Al azar', mio: 'Los míos' };
+const PAL_N = { app: 'De la app', arco: 'Arcoíris', fuego: 'Fuego', cielo: 'Cielo', lima: 'Lima', gris: 'Grises', azar: 'Al azar', mio: 'Los míos' };
 const SWATCH = ['#e4002b', '#ff6a00', '#ffc400', '#c3e600', '#2fb344', '#00a99d', '#0091e6', '#0a4b8c', '#5b3df5', '#c21fb0', '#ff3d7f', '#ffffff', '#8c8c8c', '#111111'];
+// La gama del tema que lleve la app en ese momento. Con «Mi color», tonos más oscuros y más claros de ese color
+const toward = (h, k) => { const c = rgb(h); return '#' + [c.red, c.green, c.blue].map(v => Math.round((k < 0 ? v * (1 + k) : v + (1 - v) * k) * 255).toString(16).padStart(2, '0')).join(''); };
+function appBase() { const a = /^#[0-9a-f]{6}$/i.test(C.accent) ? C.accent : '#8a3ffc', l = lum(a); return C.theme !== 'propio' ? { fuego: '#e8330a', cielo: '#0a74c9', lima: '#b2d900', gris: '#4a4a4a' }[C.theme] || '#b2d900' : l < .02 ? toward(a, .28) : l > .85 ? toward(a, -.22) : a; }
+const appPal = () => PAL[C.theme] || [-.6, -.38, -.18, 0, .26, .5, 0, -.3, .14, -.7].map(k => toward(appBase(), k));
+const palOf = k => k === 'app' ? appPal() : k === 'mio' && C.timer.mine.length > 1 ? C.timer.mine : PAL[k] || PAL.arco;
 // Un color cualquiera, siempre vivo y distinto del anterior. La semilla cambia en cada descanso
 function anyCol(seed, n) { const h = (seed * 360 + n * 137.508) % 360, l = .42 + ((seed * 7 + n * .37) % 1) * .16, f = q => { const k = (q + h / 30) % 12, v = l - .85 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
 const STY_N = { redondo: 'Redondo', gigante: 'Gigante', digital: 'Digital', analogico: 'Analógico' };
@@ -47,12 +52,12 @@ function closeTimerEl() { stopGame(); if (T.el) { T.el.remove(); T.el = null; T.
 // Todo lo que se puede cambiar del temporizador, detrás de la ruedecita. La cuenta sigue mientras tanto.
 const mini = k => k === 'digital' ? digital('45') : k === 'analogico' ? analog(45, 60) : k === 'redondo' ? '<svg viewBox="0 0 200 200" class="t-ring"><circle cx="100" cy="100" r="88" class="r0"/><circle cx="100" cy="100" r="88" class="r1" pathLength="100" stroke-dasharray="75 100"/></svg><span>45</span>' : '<span>45</span>';
 function timerOpts() {
-  const t = C.timer, sws = [...new Set([...SWATCH, ...t.own, ...(t.dyn ? t.mine : t.solid === 'azar' ? [] : [t.solid])])], pal = k => k === 'azar' ? '<i class="az">?</i>' : `<i>${(k === 'mio' ? t.mine : PAL[k]).slice(0, 5).map(c => `<b style="background:${esc(c)}"></b>`).join('')}</i>`;
+  const t = C.timer, sws = [...new Set([...SWATCH, ...t.own, ...(t.dyn ? t.mine : ['azar', 'app'].includes(t.solid) ? [] : [t.solid])])], pal = k => k === 'azar' ? '<i class="az">?</i>' : `<i>${palOf(k).slice(0, 5).map(c => `<b style="background:${esc(c)}"></b>`).join('')}</i>`;
   const grid = (on, lab) => `<div class="t-sw" role="group" aria-label="${lab}">${sws.map(c => `<button data-act="tCol" data-v="${esc(c)}" class="${on(c) ? 'on' : ''}" aria-pressed="${on(c)}" aria-label="Color ${esc(c)}" style="--c:${esc(c)};--k:${inkOn(c)}">${on(c) ? I.check : ''}</button>`).join('')}<label class="t-add" aria-label="Otro color">${I.plus}<input type="color" data-ch="tOwn" value="#ff3d7f"></label></div>`;
   return `<div class="t-sty" role="group" aria-label="Reloj">${Object.keys(STY_N).map(k => `<button data-act="tStyle" data-v="${k}" class="${t.style === k ? 'on' : ''}" aria-pressed="${t.style === k}"><i class="mini m-${k}">${mini(k)}</i>${STY_N[k]}</button>`).join('')}</div>
     ${sw('tDyn', t.dyn, 'Los colores van cambiando', t.dyn ? 'Cada 10 s, y cada segundo al final' : 'Ahora, un solo color todo el descanso')}
     ${t.dyn ? `<div class="t-pal" role="group" aria-label="Colores">${Object.keys(PAL_N).map(k => `<button data-act="tPal" data-v="${k}" class="${t.pal === k ? 'on' : ''}" aria-pressed="${t.pal === k}">${pal(k)}${PAL_N[k]}</button>`).join('')}</div>${t.pal === 'mio' ? grid(c => t.mine.includes(c), 'Elige los tuyos') : ''}`
-    : `${grid(c => t.solid === c, 'Elige un color')}${sw('tRnd', t.solid === 'azar', 'Al azar', 'Un color distinto en cada descanso')}`}
+    : `${grid(c => t.solid === c, 'Elige un color')}${sw('tApp', t.solid === 'app', 'El color de la app', 'Cambia si cambias el tema')}${sw('tRnd', t.solid === 'azar', 'Al azar', 'Un color distinto en cada descanso')}`}
     ${sw('tPhr', t.phr, 'Frases')}${sw('tSound', t.sound, 'Sonido al acabar')}`;
 }
 function paintOpt() {
@@ -67,9 +72,9 @@ const setT = o => { setCfg('timer', { ...C.timer, ...o }); redraw(); };
 // Color según el tiempo: uno cada 10 s y, en los últimos 10, uno por segundo
 function timerColor(left) {
   const c = C.timer, s = Math.ceil(left), n = s <= 10 ? 10 - s : Math.floor(s / 10), seed = (S.loc.timer || {}).seed || 0;
-  if (!c.dyn) return c.solid === 'azar' ? anyCol(seed, 0) : c.solid;
+  if (!c.dyn) return c.solid === 'azar' ? anyCol(seed, 0) : c.solid === 'app' ? appBase() : c.solid;
   if (c.pal === 'azar') return anyCol(seed, s <= 10 ? 100 + s : n);
-  const p = c.pal === 'mio' && c.mine.length > 1 ? c.mine : PAL[c.pal] || PAL.arco; return p[n % p.length];
+  const p = palOf(c.pal); return p[n % p.length];
 }
 function loopTimer() {
   cancelAnimationFrame(T.raf); const t = S.loc.timer; if (!t || !T.el) return;

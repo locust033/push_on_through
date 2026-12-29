@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.12', '2026-12-29', ['El temporizador puede llevar los colores de la app']],
   ['0.11', '2026-12-29', ['Música por estilos: reggaetón, chill, disco y los que quieras']],
   ['0.10', '2026-12-29', ['Los avisos los manda tu propia hoja de Google, puntuales y sin claves']],
   ['0.9', '2026-12-29', ['Colores del temporizador: que cambien o uno fijo, con tus colores o al azar']],
