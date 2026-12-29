@@ -31,7 +31,7 @@ function openTimer() {
   if (!S.loc.timer) return; awake(true); closeTimerEl(); const el = document.createElement('div'); el.className = 'timer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Temporizador'); document.body.appendChild(el); document.body.classList.add('noscroll'); T.el = el; T.last = -1; T.col = '';
   el.innerHTML = `<div class="t-bg"></div><div class="t-wipe"></div><div class="t-top"><button data-act="tMin" class="t-ib" aria-label="Minimizar">${I.down}</button><span class="t-kind"></span><button data-act="tSound" class="t-ib" aria-label="Sonido"></button></div>
   <div class="t-main"><div class="t-num" aria-live="off"></div><p class="t-phr"></p></div><div class="t-gamebox" hidden></div>
-  <div class="t-low"><p class="t-next"></p><div class="t-btns"><button data-act="tAdd" data-v="-15">−15 s</button><button data-act="tPause" class="t-pause"></button><button data-act="tAdd" data-v="15">+15 s</button></div><div class="t-btns two"><button data-act="tBored">${I.game}<span>¿Aburrida?</span></button><button data-act="tSkip">Saltar</button></div>
+  <div class="t-low"><p class="t-next"></p><div class="t-btns"><button data-act="tAdd" data-v="-15">−15 s</button><button data-act="tPause" class="t-pause"></button><button data-act="tAdd" data-v="15">+15 s</button></div><div class="t-btns two"><button data-act="tBored">${I.game}<span>¿Te aburres?</span></button><button data-act="tSkip">Saltar</button></div>
   <button class="t-sip" data-act="tSip" hidden>${I.drop}<span>Da un trago: +100 ml</span></button><div class="t-cust"></div></div>`;
   paintCust(); loopTimer();
 }

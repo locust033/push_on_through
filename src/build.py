@@ -3,7 +3,7 @@ import hashlib, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent
 rd = lambda f: (R / 'src' / f).read_text(encoding='utf-8')
 data = '\n'.join(l for l in rd('data.js').splitlines() if not l.startswith('if (typeof module'))
-js = '\n'.join([data, rd('anim.js'), rd('sheet.js'), rd('core.js'), rd('timer.js'), rd('ui.js'), 'boot();'])
+js = '\n'.join([data, rd('versiones.js'), rd('anim.js'), rd('sheet.js'), rd('core.js'), rd('timer.js'), rd('ui.js'), 'boot();'])
 html = f'''<!DOCTYPE html>
 <html lang="es" data-theme="lima" data-mode="light">
 <head>
@@ -33,7 +33,6 @@ html = f'''<!DOCTYPE html>
 </html>
 '''
 v = hashlib.sha1(html.encode()).hexdigest()[:10]
-html = html.replace('__V__', v[:6])
 (R / 'index.html').write_text(html, encoding='utf-8')
 (R / 'sw.js').write_text(rd('sw.js').replace('__V__', v), encoding='utf-8')
 print('index.html', len(html) // 1024, 'KB', v)

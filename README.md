@@ -15,6 +15,12 @@ En el iPhone: ábrela en Safari, Compartir, Añadir a pantalla de inicio.
    - En Settings → Secrets and variables → Actions, crea `GOOGLE_SA` (el JSON de la cuenta de servicio) y `SHEET` (el enlace de esa hoja).
    - En la app instalada: Ajustes → Activar avisos.
 
+## Versiones
+
+Van en `src/versiones.js` y se ven en Ajustes. Cada cambio que se note sube el segundo número (v0.4, v0.5…). La v1.0 llegará cuando la app convenza.
+
+Los textos de la app no usan género para hablar de quien la usa.
+
 ## Dónde está cada cosa
 
 - `src/`: el código por partes. `python3 src/build.py` monta `index.html` y `sw.js`.

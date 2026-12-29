@@ -7,7 +7,7 @@ const EX = {
   legpress1: { n: 'Prensa a una pierna', a: 'legpress1', g: 'Cuádriceps', s: 3, r: [8, 8], d: 90, tp: [3, 1, 1], one: 1, inc: 2.5, cue: ['Empieza por la pierna a vigilar', 'No bloquees la rodilla arriba', 'Cadera pegada al asiento'], alt: ['bulgarian', 'stepup', 'legpress2'], yt: 'prensa a una pierna técnica' },
   legpress2: { n: 'Prensa', a: 'legpress2', g: 'Cuádriceps', s: 4, r: [8, 10], d: 120, tp: [3, 1, 1], inc: 5, cue: ['No bloquees las rodillas', 'Cadera pegada al asiento'], alt: ['squat', 'goblet'], yt: 'prensa de piernas técnica' },
   legext: { n: 'Extensión de cuádriceps a una pierna', a: 'legext', g: 'Cuádriceps', s: 3, r: [10, 12], d: 90, tp: [3, 1, 1], one: 1, inc: 1, cue: ['Baja en 3 segundos', 'Mismo peso y rango en las dos'], alt: ['wallsit', 'legpress1'], yt: 'extensión de cuádriceps unilateral' },
-  wallsit: { n: 'Sentada en la pared', a: 'wallsit', g: 'Cuádriceps', s: 3, r: [30, 45], u: 's', d: 75, bw: 1, cue: ['Rodillas a 90° o algo menos', 'Espalda pegada a la pared'], alt: ['legext'], yt: 'wall sit técnica' },
+  wallsit: { n: 'Sentadilla en la pared', a: 'wallsit', g: 'Cuádriceps', s: 3, r: [30, 45], u: 's', d: 75, bw: 1, cue: ['Rodillas a 90° o algo menos', 'Espalda pegada a la pared'], alt: ['legext'], yt: 'wall sit técnica' },
   legcurl: { n: 'Curl femoral sentado', a: 'legcurl', g: 'Isquios', s: 3, r: [8, 10], d: 90, tp: [3, 1, 1], inc: 2.5, cue: ['No levantes la cadera', 'Vuelve despacio'], alt: ['slidecurl', 'rdl'], yt: 'curl femoral sentado técnica' },
   calf1: { n: 'Gemelo a una pierna en escalón', a: 'calf1', g: 'Gemelo', s: 3, r: [12, 15], d: 60, tp: [3, 0, 1], one: 1, inc: 2, cue: ['Pausa de 1 s arriba', 'Baja el talón del todo'], alt: ['calfpress'], yt: 'elevación de gemelo a una pierna' },
   calfpress: { n: 'Gemelo en prensa', a: 'calfpress', g: 'Gemelo', s: 3, r: [12, 15], d: 60, tp: [3, 0, 1], inc: 5, cue: ['Rodillas casi estiradas', 'Recorrido completo'], alt: ['calf1'], yt: 'gemelo en prensa técnica' },
@@ -18,7 +18,7 @@ const EX = {
   pushup: { n: 'Flexiones', a: 'pushup', g: 'Pecho', s: 3, r: [8, 15], d: 90, tp: [3, 0, 1], bw: 1, cue: ['Cuerpo recto', 'Apoya las rodillas si hace falta'], alt: ['dbbench'], yt: 'flexiones técnica' },
   csrow: { n: 'Remo con pecho apoyado', a: 'csrow', g: 'Espalda', s: 3, r: [8, 8], d: 120, tp: [3, 1, 1], inc: 2, cue: ['Tira con los codos', 'Pecho pegado al banco'], alt: ['dbrow', 'cablerow'], yt: 'remo con pecho apoyado mancuernas' },
   dbrow: { n: 'Remo con mancuerna', a: 'dbrow', g: 'Espalda', s: 3, r: [8, 10], d: 90, tp: [3, 1, 1], one: 1, inc: 2, cue: ['Espalda plana', 'Codo hacia la cadera'], alt: ['csrow', 'cablerow'], yt: 'remo con mancuerna técnica' },
-  dbpress: { n: 'Press de hombro con mancuernas', a: 'dbpress', g: 'Hombro', s: 3, r: [8, 8], d: 120, tp: [3, 0, 1], inc: 2, cue: ['Sentada, abdomen firme', 'Codos algo por delante'], alt: ['latraise'], yt: 'press de hombro mancuernas sentado' },
+  dbpress: { n: 'Press de hombro con mancuernas', a: 'dbpress', g: 'Hombro', s: 3, r: [8, 8], d: 120, tp: [3, 0, 1], inc: 2, cue: ['Espalda apoyada y abdomen firme', 'Codos algo por delante'], alt: ['latraise'], yt: 'press de hombro mancuernas sentado' },
   pulldown: { n: 'Jalón al pecho', a: 'pulldown', g: 'Espalda', s: 3, r: [10, 10], d: 90, tp: [3, 1, 1], inc: 2.5, cue: ['Baja los hombros primero', 'Barra a la clavícula'], alt: ['pullup', 'cablerow'], yt: 'jalón al pecho técnica' },
   latraise: { n: 'Elevaciones laterales', a: 'latraise', g: 'Hombro', s: 3, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Sube hasta la altura del hombro', 'Sin balanceo'], alt: ['facepull'], yt: 'elevaciones laterales técnica' },
   ezcurl: { n: 'Curl de bíceps con barra Z', a: 'ezcurl', g: 'Bíceps', s: 3, r: [8, 10], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos quietos', 'No eches la espalda atrás'], alt: ['hammer', 'inclcurl'], yt: 'curl barra z técnica' },
@@ -36,7 +36,7 @@ const EX = {
 
   pullup: { n: 'Dominadas asistidas', a: 'pullup', g: 'Espalda', s: 4, r: [5, 8], d: 120, tp: [3, 1, 1], inc: -2.5, cue: ['Con goma o máquina', 'Pecho hacia la barra'], alt: ['pulldown'], yt: 'dominadas asistidas técnica' },
   incline: { n: 'Press inclinado con mancuernas', a: 'incline', g: 'Pecho', s: 3, r: [8, 10], d: 120, tp: [3, 1, 1], inc: 2, cue: ['Banco a unos 30°', 'Escápulas juntas'], alt: ['dbbench', 'pushup'], yt: 'press inclinado mancuernas técnica' },
-  cablerow: { n: 'Remo en polea sentada', a: 'cablerow', g: 'Espalda', s: 3, r: [10, 10], d: 90, tp: [3, 1, 1], inc: 2.5, cue: ['Tronco quieto', 'Aprieta las escápulas'], alt: ['csrow', 'dbrow'], yt: 'remo en polea baja técnica' },
+  cablerow: { n: 'Remo en polea baja', a: 'cablerow', g: 'Espalda', s: 3, r: [10, 10], d: 90, tp: [3, 1, 1], inc: 2.5, cue: ['Tronco quieto', 'Aprieta las escápulas'], alt: ['csrow', 'dbrow'], yt: 'remo en polea baja técnica' },
   facepull: { n: 'Pájaros o face pull', a: 'facepull', g: 'Hombro', s: 3, r: [15, 15], d: 60, tp: [2, 1, 1], inc: 1, cue: ['Lleva las manos a las orejas', 'Codos altos'], alt: ['latraise'], yt: 'face pull técnica' },
   inclcurl: { n: 'Curl inclinado', a: 'inclcurl', g: 'Bíceps', s: 3, r: [10, 10], d: 75, tp: [3, 1, 1], inc: 1, ss: 'A', cue: ['Brazos colgando atrás', 'Codos quietos'], alt: ['ezcurl', 'hammer'], yt: 'curl inclinado mancuernas' },
   skull: { n: 'Press francés', a: 'skull', g: 'Tríceps', s: 3, r: [10, 10], d: 75, tp: [3, 0, 1], inc: 1, ss: 'A', cue: ['Baja hacia la frente', 'Codos cerrados'], alt: ['pushdown', 'ohtri'], yt: 'press francés técnica' },
@@ -79,7 +79,7 @@ const WEEKS = [
   { rir: '2', t: 'Sigue subiendo', j: [['j_triple'], ['j_lat']], foot: 'Partidos reducidos de 10 a 15 min con contacto' },
   { rir: '1–2', t: 'Tu semana más fuerte', j: [['j_cross'], ['j_drop'], ['j_turn']], foot: 'Entreno completo con contacto' },
   { rir: '2', t: 'Descarga y tests el lunes', cut: 1, test: 1, j: [['j_quick'], ['j_go']], foot: 'Entreno completo y 20 a 30 min de partido interno o amistoso' },
-  { rir: '3', t: 'Llegar fresca', half: 1, j: [['j_vert', 2, 4], ['j_hop', 2, 3]], foot: 'Si pasas los tests, debut de 20 a 30 min' },
+  { rir: '3', t: 'Llegar con energía', half: 1, j: [['j_vert', 2, 4], ['j_hop', 2, 3]], foot: 'Si pasas los tests, debut de 20 a 30 min' },
 ];
 const WEEK_KEEP = { rir: '1–2', t: 'Mantener y sumar', j: [['j_hop'], ['j_turn']], foot: 'Entreno normal' };
 // Días que cambian respecto a la semana tipo
@@ -117,7 +117,7 @@ const TIPS = {
   cardio: ['Día de cardio en fútbol: más arroz, pasta o patata en la comida.', 'Llega al entreno con la merienda hecha, 1 o 2 h antes.'],
   gym: ['Reparte la proteína en 4 o 5 comidas.', 'Cena completa en las 2 h después de entrenar.'],
   foot: ['Día suave: come normal y bebe bien.'],
-  rest: ['Día de descanso: el músculo se construye hoy, no te quedes corta.', 'Buen día para dejar cocinado arroz y pollo.'],
+  rest: ['Día de descanso: el músculo se construye hoy, así que come suficiente.', 'Buen día para dejar cocinado arroz y pollo.'],
   sick: ['Come lo que te entre y bebe poco a poco. Hoy no hace falta llegar a ningún número.'],
   hurt: ['No recortes comida: para recuperarte también hacen falta energía y proteína.'],
   match: ['Come 3 o 4 h antes, con hidratos y poca fibra.'],
@@ -139,7 +139,7 @@ const CFG0 = { start: PLAN_START, week: { 1: 'legA', 2: 'pushA', 3: 'rest', 4: '
   rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30' } };
 // Motivo de no ir ('rodilla' es el nombre antiguo de 'lesion')
 const skipOf = x => !x || x.went ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '';
-const SKIP = { enferma: 'Enferma', lesion: 'Lesión' };
+const SKIP = { enferma: 'Enfermedad', lesion: 'Lesión' };
 // Qué toca un día. D = datos guardados por día
 function planOf(D, cfg, date) {
   const x = D[date] || {}; if (date < cfg.start && !x.plan) return { ses: 'rest', foot: false, before: true, match: x.match || null };
@@ -151,14 +151,14 @@ function weekNo(cfg, date) { let n = Math.floor(diffD(monday(cfg.start), monday(
 const weekOf = (cfg, date) => { const n = weekNo(cfg, date); return n < 1 ? { ...WEEKS[0], no: 1 } : n <= WEEKS.length ? { ...WEEKS[n - 1], no: n } : { ...WEEK_KEEP, no: n }; };
 // Lo que de verdad hay ese día: si no vas por enfermedad o lesión, no cuenta ni el gimnasio ni el fútbol
 const loadOf = (D, cfg, date) => { const p = planOf(D, cfg, date), s = skipOf(D[date]); return s ? { p, s, gym: false, foot: false, match: false } : { p, s, gym: isGym(p.ses), foot: p.foot, match: !!p.match }; };
-// Agua: base, más un extra si entrenas y otro si es doble sesión. Enferma también conviene beber más.
+// Agua: base, más un extra si entrenas y otro si es doble sesión. Con una enfermedad también conviene beber más.
 function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0); return cfg.water + (n || l.s === 'enferma' ? cfg.waterPlus : 0) + (n > 1 ? 300 : 0); }
 const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol'].filter(Boolean); return l.s === 'enferma' ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ') : 'Día sin entreno'; };
 function kcalOf(D, cfg, date) {
   const l = loadOf(D, cfg, date), eve = !!planOf(D, cfg, addD(date, 1)).match, base = cfg.kLo || 2600;
   const kind = l.s === 'enferma' ? 'sick' : l.s === 'lesion' ? 'hurt' : l.match ? 'match' : eve ? 'eve' : l.gym && l.foot ? 'double' : l.foot && dow(date) === 3 ? 'cardio' : l.gym ? 'gym' : l.foot ? 'foot' : 'rest';
   const hi = ['match', 'eve', 'double', 'cardio'].includes(kind), mid = hi ? cfg.kHi || 2850 : ['rest', 'sick', 'hurt'].includes(kind) ? base - 150 : base;
-  return { kind, hi, mid, lo: mid - (kind === 'sick' ? 450 : 150), up: mid + 150, prot: hi ? 145 : 140, why: { sick: 'Enferma', hurt: 'Lesión', match: 'Partido', eve: 'Víspera de partido', double: 'Gimnasio y fútbol', cardio: 'Fútbol con cardio', gym: 'Gimnasio', foot: 'Fútbol suave', rest: 'Sin entreno' }[kind] };
+  return { kind, hi, mid, lo: mid - (kind === 'sick' ? 450 : 150), up: mid + 150, prot: hi ? 145 : 140, why: { sick: 'Enfermedad', hurt: 'Lesión', match: 'Partido', eve: 'Víspera de partido', double: 'Gimnasio y fútbol', cardio: 'Fútbol con cardio', gym: 'Gimnasio', foot: 'Fútbol suave', rest: 'Sin entreno' }[kind] };
 }
 // Compara la semana con la semana tipo: cuánto cambian comida y agua si hay más o menos fútbol
 function weekShift(D, cfg, date) {

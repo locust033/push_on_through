@@ -88,9 +88,9 @@ function statsFormat() {
   g.diasColor = [cf(dd, '=LEFT(C2;5)="Torso"', G.torsoL), cf(dd, '=LEFT(C2;6)="Pierna"', G.legL), cf(d4, '=D2="✓"', G.ok), cf(d4, '=D2="✗"', G.bad), cf(d4, '=D2="Recuperado"', G.mid), cf(d7, '=G2="Bien"', G.ok), cf(d7, '=G2="Regular"', G.mid), cf(d7, '=G2="Mal"', G.bad), cf([R('dias', 2, 1, 3000, 17)], '=$A2=TODAY()', '#fff6cf')];
   g.series = [TH('ser', 1, 1, 7), rowH('ser', 1, 1, 30), colW('ser', 1, 3, 100), colW('ser', 4, 4, 280), colW('ser', 5, 7, 74), fmt(R('ser', 2, 1, 8000, 1), { nf: { type: 'DATE', pattern: 'ddd d mmm yy' } }), fmt(R('ser', 2, 5, 8000, 7), { al: 'CENTER', nf: { type: 'NUMBER', pattern: '0.#' } }), { setBasicFilter: { filter: { range: R('ser', 1, 1, 8000, 7) } } }];
   const sr = [R('ser', 2, 2, 8000, 2)]; g.seriesColor = [cf(sr, '=LEFT(B2;5)="Torso"', G.torsoL), cf(sr, '=LEFT(B2;6)="Pierna"', G.legL)];
-  // Añadido después: colores de enferma y lesión
-  g.v2 = [cf(d4, '=D2="Enferma"', '#cfe3ff'), cf(d4, '=D2="Lesión"', G.bad), cf(wk, '=RIGHT(B11;7)="Enferma"', '#cfe3ff', G.ink, true), cf(wk, '=RIGHT(B11;6)="Lesión"', '#e4001c', G.white, true)];
-  gym.forEach((x, i) => { const q = 9 + i * 3; g.v2.push(cf([x], `=RIGHT(B${q};7)="Enferma"`, '#cfe3ff', G.ink, true), cf([x], `=RIGHT(B${q};6)="Lesión"`, '#e4001c', G.white, true)); });
+  // Añadido después: colores de enfermedad, lesión y reto
+  g.v2 = [cf(d4, '=D2="Con reto"', G.mid), cf(d4, '=D2="Enfermedad"', '#cfe3ff'), cf(d4, '=D2="Lesión"', G.bad), cf(wk, '=RIGHT(B11;10)="Enfermedad"', '#cfe3ff', G.ink, true), cf(wk, '=RIGHT(B11;6)="Lesión"', '#e4001c', G.white, true)];
+  gym.forEach((x, i) => { const q = 9 + i * 3; g.v2.push(cf([x], `=RIGHT(B${q};10)="Enfermedad"`, '#cfe3ff', G.ink, true), cf([x], `=RIGHT(B${q};6)="Lesión"`, '#e4001c', G.white, true)); });
   g.calc = [8, 19, 23].map(x => fmt(C9(2, x, 3000, x), { nf: { type: 'DATE', pattern: 'd mmm' } })).concat([fmt(C9(2, 2, 3000, 2), { nf: DATEF })]);
   return g;
 }
@@ -105,7 +105,7 @@ function statsFormulas() {
   return out;
 }
 const KNEE = { g: 'Bien', a: 'Regular', r: 'Mal' }, WD = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-function dayLabel(d) { const p = planOf(S.d, C, d), x = day(d), g = isGym(p.ses); if (p.before) return ''; if (!g) return p.ses === 'rec' ? (x.went ? 'Recup. ✓' : 'Recup.') : ''; return SES[p.ses].n + (x.went ? ' ✓' : x.recovered ? ' ↺' : skipOf(x) ? ' · ' + SKIP[skipOf(x)] : d < today() ? ' ✗' : ''); }
+function dayLabel(d) { const p = planOf(S.d, C, d), x = day(d), g = isGym(p.ses); if (p.before) return ''; if (!g) return p.ses === 'rec' ? (x.went ? 'Recup. ✓' : 'Recup.') : ''; if (skipOf(x)) return SKIP[skipOf(x)]; return SES[p.ses].n + (x.went ? ' ✓' : x.recovered ? ' ↺' :  d < today() ? ' ✗' : ''); }
 const footLabel = d => { const p = planOf(S.d, C, d); return p.match ? 'Partido' + (p.match.r ? ' · ' + p.match.r : '') : p.foot ? 'Fútbol' : ''; };
 // Valores de todas las pestañas a partir de lo apuntado
 function statsValues() {
@@ -114,7 +114,7 @@ function statsValues() {
   const comida = [], log = [], agua = [], pulso = [];
   for (let d = C.start; d <= end; d = addD(d, 1)) {
     const p = planOf(S.d, C, d), x = day(d), f = foodSum(d), g = isGym(p.ses), h = x.hr || {}, past = d <= T, kc = kcalOf(S.d, C, d);
-    dias.push([serial(d), WD[(dow(d) + 6) % 7], p.ses === 'rest' ? '' : SES[p.ses].n, !past || !g ? (x.went ? '✓' : '') : x.went ? '✓' : x.recovered ? 'Recuperado' : skipOf(x) ? SKIP[skipOf(x)] : d < T ? '✗' : '', dayLabel(d), footLabel(d), KNEE[x.knee] || '', x.water ? x.water / 1000 : '', x.crea ? '✓' : '', f.k || '', past ? kc.mid : '', f.p || '', h.avg || '', h.max || '', h.kcal || '', h.min || '', num(x.kg) || '']);
+    dias.push([serial(d), WD[(dow(d) + 6) % 7], p.ses === 'rest' ? '' : SES[p.ses].n, !past || !g ? (x.went ? '✓' : '') : x.went ? '✓' : x.recovered ? 'Con reto' : skipOf(x) ? SKIP[skipOf(x)] : d < T ? '✗' : '', dayLabel(d), footLabel(d), KNEE[x.knee] || '', x.water ? x.water / 1000 : '', x.crea ? '✓' : '', f.k || '', past ? kc.mid : '', f.p || '', h.avg || '', h.max || '', h.kcal || '', h.min || '', num(x.kg) || '']);
     if (!past) continue;
     if (diffD(d, T) < 28) agua.push([serial(d), (x.water || 0) / 1000, waterGoal(S.d, C, d) / 1000]);
     if (h.avg || h.max) pulso.push([serial(d), h.avg || '', h.max || '']);
@@ -158,10 +158,10 @@ function statsValues() {
 }
 let statT = null, statBusy = false;
 function queueStats(ms = 20000) { clearTimeout(statT); statT = setTimeout(() => pushStats().catch(e => console.warn('stats', e)), ms); }
-async function pushStats() { if (!C.stats || !ready() || statBusy) return; statBusy = true; try { if ((C.statsV || 1) < 2) { try { await gapi(`/${C.stats}:batchUpdate`, 'POST', { requests: statsFormat().v2 }); } catch (e) { console.warn('stats', e); } setCfg('statsV', 2); } await gapi(`/${C.stats}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() }); S.loc.statsAt = Date.now(); persist(); } finally { statBusy = false; } }
+async function pushStats() { if (!C.stats || !ready() || statBusy) return; statBusy = true; try { if ((C.statsV || 1) < 3) { try { await gapi(`/${C.stats}:batchUpdate`, 'POST', { requests: statsFormat().v2 }); } catch (e) { console.warn('stats', e); } setCfg('statsV', 3); } await gapi(`/${C.stats}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() }); S.loc.statsAt = Date.now(); persist(); } finally { statBusy = false; } }
 async function createStats() {
   const r = await gapi('', 'POST', { properties: { title: 'Push On Through · Estadísticas', locale: 'es_ES', timeZone: 'Europe/Madrid' }, sheets: statsSheets() }); const id = r.spreadsheetId, bad = [];
-  setCfg('stats', id); setCfg('statsV', 2);
+  setCfg('stats', id); setCfg('statsV', 3);
   await gapi(`/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data: statsValues() });
   await gapi(`/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'USER_ENTERED', data: [...statsFormulas(), { range: "'Fuerza'!B5", values: [["='Cálculos'!O2"]] }] });
   const g = statsFormat(); for (const k in g) { try { await gapi(`/${id}:batchUpdate`, 'POST', { requests: g[k] }); } catch (e) { bad.push(k + ': ' + (e.msg || e.code)); } }
