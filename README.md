@@ -13,6 +13,7 @@ En el iPhone: ábrela en Safari, Compartir, Añadir a pantalla de inicio.
 3. **Avisos.** Los manda un Apps Script de la hoja privada, cada 10 minutos.
    - En el móvil, con la app instalada: Ajustes → Avisos → Activar avisos.
    - En el ordenador: Ajustes → Avisos → Copiar el código. En la hoja «Push On Through · Datos de la app (privado)»: Extensiones → Apps Script, pegar, guardar y Ejecutar.
+4. **Pulso del reloj, solo.** El atajo «Pulso gym» del iPhone manda las medidas del día a la aplicación web del mismo Apps Script (`doPost`), que las guarda 7 días en la pestaña PULSO. La app se queda con el rato de cada entreno y calcula pico, subida y recuperación de cada serie. Pasos en Ajustes → Reloj y pulso. Esa dirección solo sirve para enviar, no para leer nada.
 
 ## Versiones
 
@@ -24,6 +25,6 @@ Los textos de la app no usan género para hablar de quien la usa.
 
 - `src/`: el código por partes. `python3 src/build.py` monta `index.html` y `sw.js`.
 - `src/data.js`: ejercicios, sesiones, semanas del plan y comidas.
-- `src/avisos.js`, `src/mensajes.js` y `src/apps-script.js`: los avisos. El build los junta en `avisos.js`, que es lo que descarga el Apps Script; si cambia algo, no hay que volver a pegar nada.
+- `src/avisos.js`, `src/mensajes.js` y `src/apps-script.js`: los avisos y la recepción del pulso. El build los junta en `avisos.js`, que es lo que descarga el Apps Script; si cambia algo, no hay que volver a pegar nada.
 
 Este repositorio es público. Lo que apuntas en la app no está aquí: se guarda en tu dispositivo y en tu Google Sheet.

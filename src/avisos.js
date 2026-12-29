@@ -76,13 +76,33 @@ function due(D, saved, now, sent) {
   if (r.wOn && a != null && b > a && now.min >= a && now.min <= b) { const slot = Math.floor((now.min - a) / step), into = (now.min - a) % step, goal = waterGoal(D, cfg, d), w = x.water || 0; if (into < 45 && w < goal && w < goal * Math.min(1, (now.min - a + step / 2) / (b - a))) put(`water:${d}:${slot}`, pick('water', slot), { l: dec(w / 1000), g: dec(goal / 1000) }); }
   return out;
 }
+// ----- Pulso: el atajo del iPhone manda las medidas del día y aquí se guardan 7 días, en la pestaña PULSO -----
+const stamp = (tab, k, x = '') => { const v = 't ' + new Date().toISOString(), rows = tab.getLastRow() ? tab.getRange(1, 1, tab.getLastRow(), 1).getDisplayValues() : [], i = rows.findIndex(r => r[0] === k); if (i < 0) tab.appendRow([k, v, x]); else { tab.getRange(i + 1, 2).setValue(v); if (x) tab.getRange(i + 1, 3).setValue(x); } };
+function storeHr(book, add, date) {
+  const tab = book.getSheetByName('PULSO') || book.insertSheet('PULSO'), n = tab.getLastRow(), M = {}, min = 'h:' + addD(date, -7);
+  for (const [k, v] of n ? tab.getRange(1, 1, n, 2).getDisplayValues() : []) if (/^h:/.test(k)) M[k] = v; for (const k in add) M[k] = joinHr(M[k], add[k]);
+  const rows = Object.keys(M).filter(k => k >= min).sort().map(k => [k, M[k]]); if (n) tab.getRange(1, 1, n, 2).clearContent(); if (rows.length) tab.getRange(1, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
+  stamp(book.getSheetByName('AVISOS'), 'pulso', 'n ' + Object.values(add).reduce((s, t) => s + pairsHr(t).length, 0));
+}
+function pulso(e, book, util, cache, lock) {
+  const date = util.formatDate(new Date(), 'Europe/Madrid', 'yyyy-MM-dd'), c = (e && e.postData && e.postData.contents) || '', tries = [c, Object.values((e && e.parameter) || {}).join('\n')];
+  try { const j = JSON.parse(c); tries.unshift(typeof j === 'string' ? j : Object.values(j).flat().join('\n')); } catch (x) {}
+  let L = []; for (const t of tries) { L = parseRaw(t, date); if (L.length) break; } if (!L.length) return 'No veo medidas. Revisa que el campo lleve la burbuja azul de Texto.';
+  const add = packHr(L), last = L.reduce((a, q) => q.d + String(q.s).padStart(5, '0') > a.d + String(a.s).padStart(5, '0') ? q : a), say = `Recibido: ${L.length} medidas, hasta las ${Math.floor(last.s / 3600)}:${String(Math.floor(last.s / 60) % 60).padStart(2, '0')}.`;
+  if (lock) lock.tryLock(15000);
+  try { if (!book) throw 0; storeHr(book, add, date); } catch (x) { // si desde aquí no se puede tocar la hoja, lo guarda la siguiente pasada de los avisos
+    const old = JSON.parse(cache.get('hrk') || '[]'), had = cache.getAll(old), m = {}; for (const k in add) m[k] = joinHr(had[k], add[k]); cache.putAll(m, 21600); cache.put('hrk', JSON.stringify([...new Set([...old, ...Object.keys(add)])]), 21600);
+  } finally { if (lock) lock.releaseLock(); }
+  return say;
+}
+function flushHr(book, cache, lock, date) { if (!cache) return; const ks = JSON.parse(cache.get('hrk') || '[]'); if (!ks.length) return; if (lock) lock.tryLock(15000); try { const m = cache.getAll(ks); if (Object.keys(m).length) storeHr(book, m, date); cache.removeAll([...ks, 'hrk']); } finally { if (lock) lock.releaseLock(); } }
 // ----- Lo que llama el Apps Script. Devuelve un resumen sin datos personales -----
-function run(book, http, util) {
-  const ms = Date.now(), iso = new Date(ms).toISOString(), [date, h, m] = util.formatDate(new Date(ms), 'Europe/Madrid', 'yyyy-MM-dd H m').split(' '), now = { date, min: +h * 60 + +m };
+function run(book, http, util, cache, lock) {
+  const ms = Date.now(), [date, h, m] = util.formatDate(new Date(ms), 'Europe/Madrid', 'yyyy-MM-dd H m').split(' '), now = { date, min: +h * 60 + +m };
   const tab = book.getSheetByName('AVISOS'), src = book.getSheetByName('DATOS'); if (!tab || !src) throw new Error('Este código va en la hoja «Push On Through · Datos de la app (privado)», no en otra.');
   const rows = tab.getLastRow() ? tab.getRange(1, 1, tab.getLastRow(), 3).getDisplayValues() : [], one = k => { const r = rows.find(q => q[0] === k); return r && r[1]; };
   // Señal de vida para que la app sepa que esto funciona
-  const at = rows.findIndex(r => r[0] === 'script'); if (at < 0) tab.appendRow(['script', iso, '']); else tab.getRange(at + 1, 2).setValue(iso);
+  stamp(tab, 'script'); try { flushHr(book, cache, lock, date); } catch (x) { console.warn(x.message); }
   const subs = rows.map((r, i) => ({ r, row: i + 1 })).filter(q => q.r[0] === 'sub' && q.r[1]).map(q => ({ row: q.row, sub: JSON.parse(q.r[1]) })), keys = { pub: one('vapid_public'), priv: one('vapid_private') };
   if (!subs.length || !keys.pub || !keys.priv) return 'Listo. Falta activar los avisos en el móvil: Ajustes, Avisos, Activar avisos.';
   const D = {}; let saved = {}; for (const [k, v] of src.getRange(1, 1, src.getLastRow(), 2).getDisplayValues()) { try { if (k === 'cfg') saved = JSON.parse(v).v; else if (/^d:\d{4}-\d\d-\d\d$/.test(k)) D[k.slice(2)] = JSON.parse(v).v; } catch (e) {} }

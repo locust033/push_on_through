@@ -37,5 +37,5 @@ v = hashlib.sha1(html.encode()).hexdigest()[:10]
 (R / 'index.html').write_text(html, encoding='utf-8')
 (R / 'sw.js').write_text(rd('sw.js').replace('__V__', v), encoding='utf-8')
 # Lo que descarga el Apps Script de la hoja privada para mandar los avisos
-(R / 'avisos.js').write_text("// Generado por src/build.py. No lo edites aquí.\n(function () { 'use strict';\n" + '\n'.join([data, rd('mensajes.js'), rd('avisos.js')]) + '\nreturn { run };\n})()\n', encoding='utf-8')
+(R / 'avisos.js').write_text("// Generado por src/build.py. No lo edites aquí.\n(function () { 'use strict';\n" + '\n'.join([data, rd('mensajes.js'), rd('avisos.js')]) + '\nreturn { run, pulso };\n})()\n', encoding='utf-8')
 print('index.html', len(html) // 1024, 'KB', v)

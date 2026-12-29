@@ -256,4 +256,25 @@ function dayExercises(D, cfg, date, ses, noJumps) {
   if (x.order) { const ix = i => { const k = x.order.indexOf(i.base || i.id); return k < 0 ? 99 : k; }; out.sort((a, b) => ix(a) - ix(b)); }
   return { list: out, w, testDay };
 }
+// ===== PULSO =====
+// Lee lo que manda el atajo del iPhone: una lista de fechas y otra de valores, o cada fecha con su valor. Devuelve [{ d: día, s: segundo del día, v }]. Lo usan la app y la hoja.
+const MON = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
+function parseRaw(txt, def) {
+  const T_ = [], V = [], bpm = q => { const m = /^\D{0,3}(\d{2,3})(?:[.,]\d+)?(?:\s*(?:[a-z\/ .]+))?$/i.exec(q.trim()), v = m ? +m[1] : 0; return v >= 30 && v <= 240 ? v : null; }, z = n => String(n).padStart(2, '0');
+  for (const raw of String(txt || '').split(/\r?\n/)) {
+    const l = raw.replace(/[\u00a0\u202f\u200e\u200f]/g, ' ').trim(); if (!l) continue; const h = /(\d{1,2}):(\d{2})(?::(\d{2}))?(?:[.,]\d+)?\s*([ap])?\.?\s?(?:m\b\.?)?/i.exec(l); if (!h) { const v = bpm(l); if (v) V.push(v); continue; }
+    let H = +h[1]; const ap = (h[4] || '').toLowerCase(); if (ap === 'p' && H < 12) H += 12; if (ap === 'a' && H === 12) H = 0; let d = def; const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(l), nu = /(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/.exec(l), w = l.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), wd = /(\d{1,2})(?: de)? ([a-z]{3})[a-z]*\.?(?: de)?,? (\d{4})/.exec(w), us = /([a-z]{3})[a-z]* (\d{1,2}), (\d{4})/.exec(w);
+    if (iso) d = iso[0]; else if (wd && MON[wd[2]]) d = `${wd[3]}-${z(MON[wd[2]])}-${z(wd[1])}`; else if (us && MON[us[1]]) d = `${us[3]}-${z(MON[us[1]])}-${z(us[2])}`; else if (nu) d = `${nu[3].length < 4 ? '20' + nu[3] : nu[3]}-${z(nu[2])}-${z(nu[1])}`;
+    const rest = l.slice(h.index + h[0].length).replace(/^(?:[+-]\d{2}:?\d{2}|Z)/, '').replace(/^[^\d]*/, ''); T_.push({ d, s: H * 3600 + +h[2] * 60 + (+h[3] || 0), v: rest ? bpm(rest) : null, x: h[3] == null });
+  }
+  let L = T_; if (!T_.length) return []; if (!T_.every(q => q.v)) { const n = Math.min(T_.length, V.length); if (!n || Math.abs(T_.length - V.length) > Math.max(2, n * .02)) return []; L = T_.slice(0, n).map((q, i) => ({ ...q, v: V[i] })); }
+  // Sin segundos, las de un mismo minuto se reparten dentro de él
+  const G = {}; for (const q of L) if (q.x) (G[q.d + q.s] = G[q.d + q.s] || []).push(q); const back = L.length > 1 && L[0].d + String(L[0].s).padStart(5, '0') > L[L.length - 1].d + String(L[L.length - 1].s).padStart(5, '0');
+  for (const g of Object.values(G)) if (g.length > 1) (back ? g.slice().reverse() : g).forEach((q, i) => { q.s += Math.floor(i * 60 / g.length); }); return L.map(({ d, s, v }) => ({ d, s, v }));
+}
+// En la hoja va una fila por hora, con una medida cada 5 s como mucho: «p 0:85 60:86»
+function packHr(L) { const B = {}, o = {}; for (const q of L) { const h = Math.floor(q.s / 3600), k = `h:${q.d}T${String(h).padStart(2, '0')}`, s = Math.floor(q.s % 3600 / 5) * 5; ((B[k] = B[k] || {})[s] = B[k][s] || []).push(q.v); } for (const k in B) o[k] = 'p ' + Object.keys(B[k]).map(Number).sort((a, b) => a - b).map(s => `${s}:${Math.round(B[k][s].reduce((x, y) => x + y, 0) / B[k][s].length)}`).join(' '); return o; }
+const pairsHr = t => String(t || '').split(' ').map(q => /^(\d+):(\d+)$/.exec(q)).filter(Boolean).map(m => [+m[1], +m[2]]);
+function joinHr(a, b) { const o = {}; for (const [s, v] of [...pairsHr(a), ...pairsHr(b)]) o[s] = v; return 'p ' + Object.keys(o).map(Number).sort((x, y) => x - y).map(s => `${s}:${o[s]}`).join(' '); }
+const unpackHr = rows => rows.flatMap(r => { const m = /^h:(\d{4}-\d\d-\d\d)T(\d\d)$/.exec(r[0] || ''); return m ? pairsHr(r[1]).map(([s, v]) => ({ d: m[1], s: +m[2] * 3600 + s, v })) : []; });
 if (typeof module !== 'undefined') module.exports = { EX, RX, STYLES, styleId, styleOf, rx, restFor, startKg, minsOf, portion, waterBase, MENU, SES, skipOf, weekShift, planOf, isGym, waterGoal, kcalOf, streakOf, habitStreak, weekOf, weekNo, dayExercises, CFG0, addD, dow, isoD, monday, diffD };

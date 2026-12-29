@@ -258,6 +258,27 @@ function dayExercises(D, cfg, date, ses, noJumps) {
   if (x.order) { const ix = i => { const k = x.order.indexOf(i.base || i.id); return k < 0 ? 99 : k; }; out.sort((a, b) => ix(a) - ix(b)); }
   return { list: out, w, testDay };
 }
+// ===== PULSO =====
+// Lee lo que manda el atajo del iPhone: una lista de fechas y otra de valores, o cada fecha con su valor. Devuelve [{ d: día, s: segundo del día, v }]. Lo usan la app y la hoja.
+const MON = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
+function parseRaw(txt, def) {
+  const T_ = [], V = [], bpm = q => { const m = /^\D{0,3}(\d{2,3})(?:[.,]\d+)?(?:\s*(?:[a-z\/ .]+))?$/i.exec(q.trim()), v = m ? +m[1] : 0; return v >= 30 && v <= 240 ? v : null; }, z = n => String(n).padStart(2, '0');
+  for (const raw of String(txt || '').split(/\r?\n/)) {
+    const l = raw.replace(/[\u00a0\u202f\u200e\u200f]/g, ' ').trim(); if (!l) continue; const h = /(\d{1,2}):(\d{2})(?::(\d{2}))?(?:[.,]\d+)?\s*([ap])?\.?\s?(?:m\b\.?)?/i.exec(l); if (!h) { const v = bpm(l); if (v) V.push(v); continue; }
+    let H = +h[1]; const ap = (h[4] || '').toLowerCase(); if (ap === 'p' && H < 12) H += 12; if (ap === 'a' && H === 12) H = 0; let d = def; const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(l), nu = /(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/.exec(l), w = l.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), wd = /(\d{1,2})(?: de)? ([a-z]{3})[a-z]*\.?(?: de)?,? (\d{4})/.exec(w), us = /([a-z]{3})[a-z]* (\d{1,2}), (\d{4})/.exec(w);
+    if (iso) d = iso[0]; else if (wd && MON[wd[2]]) d = `${wd[3]}-${z(MON[wd[2]])}-${z(wd[1])}`; else if (us && MON[us[1]]) d = `${us[3]}-${z(MON[us[1]])}-${z(us[2])}`; else if (nu) d = `${nu[3].length < 4 ? '20' + nu[3] : nu[3]}-${z(nu[2])}-${z(nu[1])}`;
+    const rest = l.slice(h.index + h[0].length).replace(/^(?:[+-]\d{2}:?\d{2}|Z)/, '').replace(/^[^\d]*/, ''); T_.push({ d, s: H * 3600 + +h[2] * 60 + (+h[3] || 0), v: rest ? bpm(rest) : null, x: h[3] == null });
+  }
+  let L = T_; if (!T_.length) return []; if (!T_.every(q => q.v)) { const n = Math.min(T_.length, V.length); if (!n || Math.abs(T_.length - V.length) > Math.max(2, n * .02)) return []; L = T_.slice(0, n).map((q, i) => ({ ...q, v: V[i] })); }
+  // Sin segundos, las de un mismo minuto se reparten dentro de él
+  const G = {}; for (const q of L) if (q.x) (G[q.d + q.s] = G[q.d + q.s] || []).push(q); const back = L.length > 1 && L[0].d + String(L[0].s).padStart(5, '0') > L[L.length - 1].d + String(L[L.length - 1].s).padStart(5, '0');
+  for (const g of Object.values(G)) if (g.length > 1) (back ? g.slice().reverse() : g).forEach((q, i) => { q.s += Math.floor(i * 60 / g.length); }); return L.map(({ d, s, v }) => ({ d, s, v }));
+}
+// En la hoja va una fila por hora, con una medida cada 5 s como mucho: «p 0:85 60:86»
+function packHr(L) { const B = {}, o = {}; for (const q of L) { const h = Math.floor(q.s / 3600), k = `h:${q.d}T${String(h).padStart(2, '0')}`, s = Math.floor(q.s % 3600 / 5) * 5; ((B[k] = B[k] || {})[s] = B[k][s] || []).push(q.v); } for (const k in B) o[k] = 'p ' + Object.keys(B[k]).map(Number).sort((a, b) => a - b).map(s => `${s}:${Math.round(B[k][s].reduce((x, y) => x + y, 0) / B[k][s].length)}`).join(' '); return o; }
+const pairsHr = t => String(t || '').split(' ').map(q => /^(\d+):(\d+)$/.exec(q)).filter(Boolean).map(m => [+m[1], +m[2]]);
+function joinHr(a, b) { const o = {}; for (const [s, v] of [...pairsHr(a), ...pairsHr(b)]) o[s] = v; return 'p ' + Object.keys(o).map(Number).sort((x, y) => x - y).map(s => `${s}:${o[s]}`).join(' '); }
+const unpackHr = rows => rows.flatMap(r => { const m = /^h:(\d{4}-\d\d-\d\d)T(\d\d)$/.exec(r[0] || ''); return m ? pairsHr(r[1]).map(([s, v]) => ({ d: m[1], s: +m[2] * 3600 + s, v })) : []; });
 // Textos de los avisos. Se elige uno distinto cada día.
 const MSG = {
   crea: [['Creatina, que se te pasa', 'De 3 a 5 g y a seguir con el día.'], ['Buenos días, fuerza', 'Tómate la creatina con el desayuno.'], ['Tu yo de febrero te lo agradece', 'Creatina y un vaso de agua.'], ['Un cacito y listo', 'Hoy también cuenta: creatina.']],
@@ -347,13 +368,33 @@ function due(D, saved, now, sent) {
   if (r.wOn && a != null && b > a && now.min >= a && now.min <= b) { const slot = Math.floor((now.min - a) / step), into = (now.min - a) % step, goal = waterGoal(D, cfg, d), w = x.water || 0; if (into < 45 && w < goal && w < goal * Math.min(1, (now.min - a + step / 2) / (b - a))) put(`water:${d}:${slot}`, pick('water', slot), { l: dec(w / 1000), g: dec(goal / 1000) }); }
   return out;
 }
+// ----- Pulso: el atajo del iPhone manda las medidas del día y aquí se guardan 7 días, en la pestaña PULSO -----
+const stamp = (tab, k, x = '') => { const v = 't ' + new Date().toISOString(), rows = tab.getLastRow() ? tab.getRange(1, 1, tab.getLastRow(), 1).getDisplayValues() : [], i = rows.findIndex(r => r[0] === k); if (i < 0) tab.appendRow([k, v, x]); else { tab.getRange(i + 1, 2).setValue(v); if (x) tab.getRange(i + 1, 3).setValue(x); } };
+function storeHr(book, add, date) {
+  const tab = book.getSheetByName('PULSO') || book.insertSheet('PULSO'), n = tab.getLastRow(), M = {}, min = 'h:' + addD(date, -7);
+  for (const [k, v] of n ? tab.getRange(1, 1, n, 2).getDisplayValues() : []) if (/^h:/.test(k)) M[k] = v; for (const k in add) M[k] = joinHr(M[k], add[k]);
+  const rows = Object.keys(M).filter(k => k >= min).sort().map(k => [k, M[k]]); if (n) tab.getRange(1, 1, n, 2).clearContent(); if (rows.length) tab.getRange(1, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
+  stamp(book.getSheetByName('AVISOS'), 'pulso', 'n ' + Object.values(add).reduce((s, t) => s + pairsHr(t).length, 0));
+}
+function pulso(e, book, util, cache, lock) {
+  const date = util.formatDate(new Date(), 'Europe/Madrid', 'yyyy-MM-dd'), c = (e && e.postData && e.postData.contents) || '', tries = [c, Object.values((e && e.parameter) || {}).join('\n')];
+  try { const j = JSON.parse(c); tries.unshift(typeof j === 'string' ? j : Object.values(j).flat().join('\n')); } catch (x) {}
+  let L = []; for (const t of tries) { L = parseRaw(t, date); if (L.length) break; } if (!L.length) return 'No veo medidas. Revisa que el campo lleve la burbuja azul de Texto.';
+  const add = packHr(L), last = L.reduce((a, q) => q.d + String(q.s).padStart(5, '0') > a.d + String(a.s).padStart(5, '0') ? q : a), say = `Recibido: ${L.length} medidas, hasta las ${Math.floor(last.s / 3600)}:${String(Math.floor(last.s / 60) % 60).padStart(2, '0')}.`;
+  if (lock) lock.tryLock(15000);
+  try { if (!book) throw 0; storeHr(book, add, date); } catch (x) { // si desde aquí no se puede tocar la hoja, lo guarda la siguiente pasada de los avisos
+    const old = JSON.parse(cache.get('hrk') || '[]'), had = cache.getAll(old), m = {}; for (const k in add) m[k] = joinHr(had[k], add[k]); cache.putAll(m, 21600); cache.put('hrk', JSON.stringify([...new Set([...old, ...Object.keys(add)])]), 21600);
+  } finally { if (lock) lock.releaseLock(); }
+  return say;
+}
+function flushHr(book, cache, lock, date) { if (!cache) return; const ks = JSON.parse(cache.get('hrk') || '[]'); if (!ks.length) return; if (lock) lock.tryLock(15000); try { const m = cache.getAll(ks); if (Object.keys(m).length) storeHr(book, m, date); cache.removeAll([...ks, 'hrk']); } finally { if (lock) lock.releaseLock(); } }
 // ----- Lo que llama el Apps Script. Devuelve un resumen sin datos personales -----
-function run(book, http, util) {
-  const ms = Date.now(), iso = new Date(ms).toISOString(), [date, h, m] = util.formatDate(new Date(ms), 'Europe/Madrid', 'yyyy-MM-dd H m').split(' '), now = { date, min: +h * 60 + +m };
+function run(book, http, util, cache, lock) {
+  const ms = Date.now(), [date, h, m] = util.formatDate(new Date(ms), 'Europe/Madrid', 'yyyy-MM-dd H m').split(' '), now = { date, min: +h * 60 + +m };
   const tab = book.getSheetByName('AVISOS'), src = book.getSheetByName('DATOS'); if (!tab || !src) throw new Error('Este código va en la hoja «Push On Through · Datos de la app (privado)», no en otra.');
   const rows = tab.getLastRow() ? tab.getRange(1, 1, tab.getLastRow(), 3).getDisplayValues() : [], one = k => { const r = rows.find(q => q[0] === k); return r && r[1]; };
   // Señal de vida para que la app sepa que esto funciona
-  const at = rows.findIndex(r => r[0] === 'script'); if (at < 0) tab.appendRow(['script', iso, '']); else tab.getRange(at + 1, 2).setValue(iso);
+  stamp(tab, 'script'); try { flushHr(book, cache, lock, date); } catch (x) { console.warn(x.message); }
   const subs = rows.map((r, i) => ({ r, row: i + 1 })).filter(q => q.r[0] === 'sub' && q.r[1]).map(q => ({ row: q.row, sub: JSON.parse(q.r[1]) })), keys = { pub: one('vapid_public'), priv: one('vapid_private') };
   if (!subs.length || !keys.pub || !keys.priv) return 'Listo. Falta activar los avisos en el móvil: Ajustes, Avisos, Activar avisos.';
   const D = {}; let saved = {}; for (const [k, v] of src.getRange(1, 1, src.getLastRow(), 2).getDisplayValues()) { try { if (k === 'cfg') saved = JSON.parse(v).v; else if (/^d:\d{4}-\d\d-\d\d$/.test(k)) D[k.slice(2)] = JSON.parse(v).v; } catch (e) {} }
@@ -373,5 +414,5 @@ function run(book, http, util) {
   return bad ? `El servicio de avisos ha respondido ${bad}.` : `Listo. Avisos enviados ahora: ${done.length}.`;
 }
 
-return { run };
+return { run, pulso };
 })()

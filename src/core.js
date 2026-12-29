@@ -1,7 +1,7 @@
 // ===== ESTADO =====
 // Todo se guarda en el móvil y, si entras con Google, en tu hoja privada. El código no lleva datos personales.
 const LS_KEY = 'pushon-v1', AUTH_KEY = 'pushon-auth', STATE_KEY = 'pushon-oauth', SILENT_FAIL = 'pushon-silent-fail';
-const CFG_UI = { theme: 'lima', mode: 'auto', shape: 'round', accent: '#8a3ffc', timer: { style: 'redondo', dyn: true, pal: 'arco', solid: '#00a99d', mine: ['#e4002b', '#ffc400', '#0091e6'], own: [], phr: true, sound: true }, phrases: DEFAULT_PHRASES.slice(), leg: '', spot: {}, music: null, foods: [], showK: true, autoRest: true, yt: {}, stats: '', phys: 0, game: 'salta' };
+const CFG_UI = { theme: 'lima', mode: 'auto', shape: 'round', accent: '#8a3ffc', timer: { style: 'redondo', dyn: true, pal: 'arco', solid: '#00a99d', mine: ['#e4002b', '#ffc400', '#0091e6'], own: [], phr: true, sound: true }, phrases: DEFAULT_PHRASES.slice(), leg: '', spot: {}, music: null, foods: [], showK: true, autoRest: true, hrUrl: '', yt: {}, stats: '', phys: 0, game: 'salta' };
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 let S = { d: {}, t: {}, cfg: {}, ct: {}, tests: {}, tt: {}, dirty: {}, loc: { db: '', best: {}, timer: null, asked: 0 } };
 { const raw = ls.get(LS_KEY); if (raw && raw.d) S = { ...S, ...raw, loc: { ...S.loc, ...raw.loc } }; }
@@ -74,23 +74,35 @@ function parseHealth(txt) {
   for (const k in o) if (o[k] == null) delete o[k];
   return Object.keys(o).length ? o : null;
 }
-// Todas las medidas de pulso que copia el atajo, con su hora. Vale una lista de fechas y otra de valores, o cada fecha con su valor.
-const MON = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
-function parseSamples(txt) {
-  const T_ = [], V = [], bpm = q => { const m = /^\D{0,3}(\d{2,3})(?:[.,]\d+)?(?:\s*(?:[a-z\/ .]+))?$/i.exec(q.trim()), v = m ? +m[1] : 0; return v >= 30 && v <= 240 ? v : null; };
-  for (const raw of String(txt || '').split(/\r?\n/)) {
-    const l = raw.replace(/[\u00a0\u202f\u200e\u200f]/g, ' ').trim(); if (!l) continue; const h = /(\d{1,2}):(\d{2})(?::\d{2})?(?:[.,]\d+)?\s*([ap])?\.?\s?(?:m\b\.?)?/i.exec(l); if (!h) { const v = bpm(l); if (v) V.push(v); continue; }
-    let H = +h[1]; const ap = (h[3] || '').toLowerCase(); if (ap === 'p' && H < 12) H += 12; if (ap === 'a' && H === 12) H = 0; let date = today(); const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(l), num_ = /(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/.exec(l), w = l.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), wd = /(\d{1,2})(?: de)? ([a-z]{3})[a-z]*\.?(?: de)?,? (\d{4})/.exec(w), us = /([a-z]{3})[a-z]* (\d{1,2}), (\d{4})/.exec(w), z = n => String(n).padStart(2, '0');
-    if (iso) date = iso[0]; else if (wd && MON[wd[2]]) date = `${wd[3]}-${z(MON[wd[2]])}-${z(wd[1])}`; else if (us && MON[us[1]]) date = `${us[3]}-${z(MON[us[1]])}-${z(us[2])}`; else if (num_) date = `${num_[3].length < 4 ? '20' + num_[3] : num_[3]}-${z(num_[2])}-${z(num_[1])}`;
-    const rest = l.slice(h.index + h[0].length).replace(/^[+-]\d{2}:?\d{2}/, '').replace(/^[^\d]*/, ''), v = rest ? bpm(rest) : null, [Y, M, D_] = date.split('-').map(Number); T_.push({ t: new Date(Y, M - 1, D_, H, +h[2]).getTime(), v });
-  }
-  if (T_.length && T_.every(q => q.v)) return T_; const n = Math.min(T_.length, V.length); if (!n || Math.abs(T_.length - V.length) > Math.max(2, n * .02)) return []; return T_.slice(0, n).map((q, i) => ({ t: q.t, v: V[i] }));
+// Medidas del reloj con su hora en este dispositivo
+const parseSamples = txt => parseRaw(txt, today()).map(q => ({ t: wallMs(q.d, q.s), v: q.v }));
+const wallMs = (d, s) => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n, Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s % 60)).getTime(); };
+// Resumen de un rato. Los minutos a medias del principio y del final no cuentan. Se hace la media de cada minuto y luego la de los minutos, para que un tramo con más medidas no pese más.
+// c: un valor por minuto. f: uno cada 15 s, si el reloj ha medido lo bastante seguido. x: qué ha pasado en cada serie
+function hrOf(list, a, b, marks) {
+  const long = b - a > 6e5, A = long ? Math.ceil(a / 6e4) : Math.floor(a / 6e4), n = (long ? Math.floor(b / 6e4) : Math.ceil(b / 6e4)) - A, B = {}, Q = {}; let max = 0, lo = 999, k = 0; if (n < 1 || n > 600) return null;
+  for (const q of list) { const m = Math.floor(q.t / 6e4) - A; if (m < 0 || m >= n) continue; (B[m] = B[m] || []).push(q.v); const z = Math.floor((q.t - A * 6e4) / 15e3); (Q[z] = Q[z] || []).push(q.v); max = Math.max(max, q.v); lo = Math.min(lo, q.v); k++; }
+  if (!k) return null; const c_ = Array.from({ length: n }, (_, i) => B[i] ? Math.round(avg(B[i])) : 0), o = { avg: Math.round(avg(c_.filter(Boolean))), max, lo, min: n, n: k, t0: A * 6e4, c: c_ };
+  if (Object.keys(Q).length > n * 2) o.f = Array.from({ length: n * 4 }, (_, i) => Q[i] ? Math.round(avg(Q[i])) : 0);
+  const x = marks && marks.length ? setsHr(list.filter(q => q.t > a - 6e4 && q.t < b + 12e4), marks, a) : null; if (x && Object.keys(x).length) o.x = x; return o;
 }
-// Los minutos a medias del principio y del final no cuentan. Resumen de un rato: se hace la media de cada minuto y luego la media de los minutos, para que un tramo con más medidas no pese más
-function hrOf(list, a, b) {
-  const long = b - a > 6e5, A = long ? Math.ceil(a / 6e4) : Math.floor(a / 6e4), n = (long ? Math.floor(b / 6e4) : Math.ceil(b / 6e4)) - A, B = {}; let max = 0, lo = 999, k = 0; if (n < 1 || n > 600) return null;
-  for (const q of list) { const m = Math.floor(q.t / 6e4) - A; if (m < 0 || m >= n) continue; (B[m] = B[m] || []).push(q.v); max = Math.max(max, q.v); lo = Math.min(lo, q.v); k++; }
-  if (!k) return null; const c_ = Array.from({ length: n }, (_, i) => B[i] ? Math.round(avg(B[i])) : 0); return { avg: Math.round(avg(c_.filter(Boolean))), max, lo, min: n, n: k, c: c_ };
+// Series marcadas ese día, por orden de hora
+const marksOf = d => { const L = day(d).log || {}, o = []; for (const id in L) if (EX[id]) L[id].forEach((s, j) => { if (s && s.ok && s.t) o.push({ id, j, t: s.t }); }); return o.sort((a, b) => a.t - b.t); };
+// Cada marca es el final de una serie: lo de antes es esfuerzo y lo de después, descanso. De cada serie: [pico, cuánto ha subido, cuánto baja en el primer minuto]
+function setsHr(list, marks, a) {
+  const out = {}, W = (p, q) => list.filter(s => s.t >= p && s.t <= q).map(s => s.v);
+  marks.forEach((m, i) => { const prev = i ? marks[i - 1].t : a, next = marks[i + 1] ? marks[i + 1].t : Infinity; if (m.t - prev < 15e3 || next - m.t < 15e3) return; // marcadas de golpe: no se sabe cuándo fueron
+    const eff = W(Math.max(prev + 1e4, m.t - 75e3), Math.min(next, m.t + 2e4)); if (!eff.length) return;
+    const pk = Math.max(...eff), rest = W(Math.max(prev, m.t - 24e4), m.t - 25e3), after = next - m.t >= 75e3 ? W(m.t + 45e3, m.t + 75e3) : [];
+    (out[m.id] = out[m.id] || [])[m.j] = [pk, rest.length ? Math.max(0, pk - Math.min(...rest)) : null, after.length ? Math.max(0, Math.round(pk - avg(after))) : null]; });
+  for (const id in out) out[id] = Array.from(out[id], q => q || null); return out;
+}
+// Media de lo que bajas en el primer minuto de descanso
+const recOf = h => { const v = Object.values((h && h.x) || {}).flat().filter(q => q && q[2] != null).map(q => q[2]); return v.length > 1 ? Math.round(avg(v)) : null; };
+// Por ejercicio, juntando varias sesiones
+function exHr(hs) {
+  const o = {}; for (const h of hs) for (const id in h.x || {}) if (EX[id] && EX[id].g !== 'Movilidad') for (const q of h.x[id]) if (q) { const e = o[id] = o[id] || { id, p: [], u: [], r: [] }; e.p.push(q[0]); if (q[1] != null) e.u.push(q[1]); if (q[2] != null) e.r.push(q[2]); }
+  return Object.values(o).map(e => ({ id: e.id, n: e.p.length, pk: Math.round(avg(e.p)), up: e.u.length ? Math.round(avg(e.u)) : null, dn: e.r.length ? Math.round(avg(e.r)) : null }));
 }
 const ytId = u => { const m = String(u || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; };
 const spotUrl = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(playlist|album|track|artist)\/([A-Za-z0-9]+)/) || String(u || '').match(/spotify:(playlist|album|track|artist):([A-Za-z0-9]+)/); if (m) return `https://open.spotify.com/${m[1]}/${m[2]}`; const s = String(u || '').match(/https:\/\/spotify\.link\/([A-Za-z0-9]+)/); return s ? s[0] : ''; };
@@ -183,10 +195,22 @@ async function sync() {
       data.push({ range: `DATOS!A${at[k] || next}:B${at[k] || next++}`, values: [[k, JSON.stringify(o)]] }); }
     if (data.length) await gapi(`/${S.loc.db}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data });
     for (const k in sent) delete S.dirty[k]; persist(); SYNC.st = 'ok'; SYNC.at = Date.now(); SYNC.msg = '';
-    if (C.stats && (data.length || changed)) queueStats();
+    if (C.stats && (data.length || changed)) queueStats(); setTimeout(pullHr, 0);
   } catch (e) { SYNC.st = e.code === 'auth' ? 'auth' : e.code === 'net' ? 'net' : 'err'; SYNC.msg = errTxt(e); if (!e.code) console.error(e); }
   syncing = false; paintSync(); if (changed) render(true);
   if (again || Object.keys(S.dirty).length && SYNC.st === 'ok') { again = false; queueSync(1200); }
+}
+
+// ----- Pulso: el atajo lo deja en la hoja y la app lo reparte entre los entrenos. Las medidas sueltas solo se guardan unos días -----
+const HR_KEY = 'pushon-hr', hrRaw = () => unpackHr(ls.get(HR_KEY) || []).map(q => ({ t: wallMs(q.d, q.s), v: q.v }));
+const stampOf = v => { const s = String(v || '').replace(/^t /, ''), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s); return (m ? new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5], +m[6] || 0).getTime() : Date.parse(s)) || 0; };
+let hrAt = 0, hrBusy = false;
+async function pullHr(force) {
+  if (DEMO || !C.hrUrl || !S.loc.db || !ready() || hrBusy || force !== true && Date.now() - hrAt < 6e4) return; hrBusy = true; hrAt = Date.now();
+  try {
+    const v = (await gapi(`/${S.loc.db}/values/${RQ('AVISOS!A1:C500')}`)).values || [], r = v.find(q => q[0] === 'pulso'), at = r ? stampOf(r[1]) : 0; setHb(v);
+    if (at && at !== S.loc.hrSeen) { ls.set(HR_KEY, (await gapi(`/${S.loc.db}/values/${RQ('PULSO!A1:B400')}`)).values || []); S.loc.hrSeen = at; persist(); gotHr(applyHr(hrRaw())); }
+  } catch (e) {} hrBusy = false;
 }
 
 // ----- Avisos: claves y móvil suscrito, en la hoja privada -----

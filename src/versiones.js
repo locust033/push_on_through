@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.15', '2026-12-29', ['El pulso llega solo, sin copiar ni pegar', 'Apartado Salud: la curva de cada entreno, lo que te sube cada ejercicio y lo que recuperas en los descansos']],
   ['0.14', '2026-12-29', ['Pulso solo del rato en que entrenas, minuto a minuto', 'Correr, bici y otras actividades']],
   ['0.13', '2026-12-29', ['Ajustes por apartados, con un menú como el del móvil']],
   ['0.12', '2026-12-29', ['El temporizador puede llevar los colores de la app']],
