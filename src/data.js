@@ -45,6 +45,25 @@ const EX = {
   pushdown: { n: 'Tríceps en polea', a: 'pushdown', g: 'Tríceps', s: 2, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, ss: 'B', cue: ['Codos pegados al cuerpo', 'Estira del todo'], alt: ['ohtri', 'skull'], yt: 'tríceps en polea técnica' },
   pallof: { n: 'Press Pallof', a: 'pallof', g: 'Core', s: 2, r: [10, 10], d: 45, tp: [1, 1, 1], one: 1, inc: 1, cue: ['La polea queda a tu lado', 'No dejes que te gire'], alt: ['sideplank'], yt: 'press pallof técnica' },
 
+  // En casa: h = se puede hacer sin gimnasio, band = goma larga con la que empezar (0 la más suave)
+  h_row: { n: 'Remo sentado con goma', a: 'hrow', g: 'Espalda', s: 3, r: [12, 20], d: 75, tp: [3, 1, 1], bw: 1, band: 1, cue: ['Goma por la planta de los pies. Si va floja, dale otra vuelta', 'Tira con los codos, pecho alto'], yt: 'remo sentado con banda elástica' },
+  h_pulld: { n: 'Jalón con goma, abriendo', a: 'hpulld', g: 'Espalda', s: 3, r: [12, 20], d: 75, tp: [3, 1, 1], bw: 1, band: 0, cue: ['Goma estirada por encima de la cabeza', 'Baja abriendo los brazos hasta el pecho', 'Hombros lejos de las orejas'], yt: 'jalón al pecho con banda elástica sin anclaje' },
+  h_press: { n: 'Press de pecho con goma', a: 'hpress', g: 'Pecho', s: 3, r: [12, 20], d: 75, tp: [3, 1, 1], bw: 1, band: 0, cue: ['Goma por detrás de la espalda, bajo las axilas', 'Empuja al frente y junta las manos'], yt: 'press de pecho con banda elástica de pie' },
+  h_close: { n: 'Flexiones con manos juntas', a: 'pushup', g: 'Tríceps', s: 2, r: [6, 15], d: 60, tp: [3, 0, 1], ss: 'B', bw: 1, cue: ['Manos bajo el pecho, codos pegados', 'Con rodillas apoyadas o en la mesa si hace falta'], yt: 'flexiones cerradas tríceps' },
+  h_ohp: { n: 'Press de hombro con goma', a: 'hohp', g: 'Hombro', s: 3, r: [12, 20], d: 75, tp: [3, 0, 1], bw: 1, band: 0, cue: ['Pisa la goma con los dos pies', 'Abdomen firme, sin arquear la espalda'], yt: 'press de hombro con banda elástica de pie' },
+  h_lat: { n: 'Elevaciones laterales con goma', a: 'hlat', g: 'Hombro', s: 3, r: [12, 20], d: 60, tp: [3, 1, 1], bw: 1, band: 0, cue: ['Pisa la goma con un pie', 'Sube hasta la altura del hombro'], yt: 'elevaciones laterales con banda elástica' },
+  h_apart: { n: 'Abrir la goma al frente', a: 'hapart', g: 'Hombro', s: 3, r: [15, 20], d: 60, tp: [2, 1, 1], bw: 1, band: 0, cue: ['Brazos casi rectos a la altura del pecho', 'Junta las escápulas'], yt: 'band pull apart' },
+  h_curl: { n: 'Curl de bíceps con goma', a: 'hcurl', g: 'Bíceps', s: 3, r: [12, 20], d: 60, tp: [3, 1, 1], ss: 'A', bw: 1, band: 0, cue: ['Pisa la goma; más separados los pies, más dura', 'Codos quietos'], yt: 'curl de bíceps con banda elástica' },
+  h_ham: { n: 'Curl martillo con goma', a: 'hham', g: 'Bíceps', s: 2, r: [12, 20], d: 60, tp: [3, 1, 1], ss: 'B', bw: 1, band: 0, cue: ['Pulgares arriba', 'Sin balanceo'], yt: 'curl martillo con banda elástica' },
+  h_tri: { n: 'Tríceps con goma tras la cabeza', a: 'htri', g: 'Tríceps', s: 3, r: [12, 20], d: 60, tp: [3, 1, 1], ss: 'A', one: 1, bw: 1, band: 0, cue: ['Una mano sujeta la goma en la espalda', 'La otra estira hacia arriba, codo quieto'], yt: 'extensión de tríceps con banda elástica una mano' },
+  h_squat: { n: 'Sentadilla con goma', a: 'hsquat', g: 'Cuádriceps', s: 4, r: [12, 20], d: 90, tp: [4, 1, 1], bw: 1, band: 2, cue: ['Pisa la goma y pásala por los hombros', 'Baja en 4 s', 'Rodillas en línea con los pies'], yt: 'sentadilla con banda elástica' },
+  h_rdl: { n: 'Peso muerto rumano con goma', a: 'hrdl', g: 'Isquios', s: 4, r: [12, 20], d: 90, tp: [3, 1, 1], bw: 1, band: 2, cue: ['Pisa la goma con los pies separados para tensarla', 'Cadera atrás, espalda neutra'], yt: 'peso muerto rumano con banda elástica' },
+  h_bulg: { n: 'Sentadilla búlgara con silla', a: 'hbulg', g: 'Cuádriceps', s: 3, r: [8, 15], d: 75, tp: [4, 1, 1], one: 1, bw: 1, cue: ['Pie de atrás en una silla que no se mueva', 'Deja que la rodilla se adelante, sin levantar el talón', 'Baja en 4 s'], yt: 'sentadilla búlgara sin peso' },
+  h_calf: { n: 'Gemelo a una pierna en escalón, sin peso', a: 'calf1', g: 'Gemelo', s: 3, r: [12, 20], d: 60, tp: [3, 1, 1], one: 1, bw: 1, cue: ['Agárrate a la barandilla', 'Pausa de 1 s arriba y baja el talón del todo'], yt: 'elevación de gemelo a una pierna en escalón' },
+  h_plank: { n: 'Plancha con brazos estirados', a: 'hplank', g: 'Core', s: 2, r: [30, 45], u: 's', d: 45, bw: 1, cue: ['Cuerpo recto', 'Aprieta abdomen y glúteo'], yt: 'plancha alta técnica' },
+  h_bike: { n: 'Bici', a: 'bike', g: 'Cardio', s: 1, r: [10, 10], u: 'min', d: 0, bw: 1, cue: ['A un ritmo en el que puedas decir frases cortas'], yt: 'bici estática postura' },
+  h_stairs: { n: 'Subir y bajar escaleras', a: 'hstairs', g: 'Cardio', s: 1, r: [6, 6], u: 'min', d: 0, bw: 1, cue: ['Con la barandilla a mano', 'Baja despacio, sin dejarte caer', 'Pie entero en cada escalón'], yt: 'bajar escaleras control rodilla' },
+
   j_land: { n: 'Caída de cajón a dos piernas', a: 'landing', g: 'Saltos', s: 3, r: [5, 5], d: 60, bw: 1, j: 1, cue: ['Cajón de 20 a 30 cm', 'Caída silenciosa', 'Rodilla en línea con el pie'], yt: 'drop landing técnica' },
   j_broad: { n: 'Salto adelante a dos piernas', a: 'broad', g: 'Saltos', s: 3, r: [5, 5], d: 60, bw: 1, j: 1, cue: ['Aguanta 2 s cada caída', 'Cae suave'], yt: 'salto horizontal técnica aterrizaje' },
   j_vert: { n: 'Salto vertical', a: 'vertical', g: 'Saltos', s: 3, r: [5, 5], d: 60, bw: 1, j: 1, cue: ['Cae con las dos a la vez', 'Rodillas en línea'], yt: 'salto vertical técnica' },
@@ -74,6 +93,12 @@ const SES = {
   rest: { n: 'Descanso', k: 'rest', sub: 'Hoy toca parar', ex: [], min: 0 },
 };
 const WARM = { leg: ['Bici 5 min', '10 sentadillas sin peso', '10 puentes de glúteo a una pierna', '30 s de equilibrio moviendo la cabeza a los lados', '30 s más, arriba y abajo'], torso: ['Bici o remo 5 min', '10 círculos de hombro por lado', '12 remos con goma', '2 series suaves del primer ejercicio'], rec: [] };
+// En casa, cada ejercicio por uno que trabaja lo mismo. Mismas series, más repeticiones y cerca del límite
+const HOME = { squat: 'h_squat', legpress1: 'h_bulg', legext: 'wallsit', legcurl: 'slidecurl', calf1: 'h_calf', sideplank: 'sideplank', dbbench: 'pushup', csrow: 'h_row', dbpress: 'h_ohp', pulldown: 'h_pulld', latraise: 'h_lat', ezcurl: 'h_curl', ohtri: 'h_tri', backwalk: 'h_bike', rdl: 'h_rdl', bulgarian: 'h_bulg', stepdown: 'stepdown', hipthrust: 'bridge1', nordic: 'slidecurl', copen: 'copen', chair1: 'chair1', pullup: 'h_pulld', incline: 'h_press', cablerow: 'h_row', facepull: 'h_apart', inclcurl: 'h_curl', skull: 'h_tri', hammer: 'h_ham', pushdown: 'h_close', pallof: 'h_plank', stairs: 'h_stairs' };
+const canHome = id => /^(h_|j_)/.test(id) || ['pushup', 'wallsit', 'slidecurl', 'sideplank', 'copen', 'chair1', 'stepdown', 'bridge1', 'nordic', 'bike', 'mobhip', 'mobankle', 'bal1'].includes(id);
+const WARM_H = { leg: ['Bici 5 min', '10 sentadillas sin peso', '15 pasos laterales por lado con la goma corta', '10 puentes de glúteo a una pierna', '30 s de equilibrio moviendo la cabeza'], torso: ['Bici 5 min', '10 círculos de hombro por lado', '15 aperturas con la goma más suave', '5 flexiones con las rodillas apoyadas'], rec: [] };
+// Gomas largas, de menos a más. Los kilos, según Decathlon, son estirándolas al doble
+const BANDS = [{ n: 'Verde', c: '#22a34a', kg: 15 }, { n: 'Amarilla', c: '#f2b900', kg: 25 }, { n: 'Naranja', c: '#f26a0a', kg: 35 }];
 // Semanas del plan: rir, series de menos, saltos, fútbol
 const PLAN_START = '2026-12-28';
 const WEEKS = [
@@ -266,11 +291,11 @@ function dayExercises(D, cfg, date, ses, noJumps) {
   const S0 = SES[ses], w = weekOf(cfg, date), x = D[date] || {}, sw = x.swap || {}, out = [];
   const testDay = w.test && dow(date) === 1 && ses === 'legA';
   for (const id of [...S0.ex, ...(w.no > 1 && (styleOf(cfg).add || {})[ses] || [])]) {
-    if (id === 'J') { if (noJumps || testDay) continue; if (w.half && ses === 'legB') continue; for (const [j, s, r] of w.j) out.push({ id: j, s: s || EX[j].s, r: r ? [r, r] : EX[j].r, d: EX[j].d }); continue; }
-    const rid = sw[id] && EX[sw[id]] ? sw[id] : id, e = EX[rid], q = rx(cfg, rid); let s = q.s;
+    if (id === 'J') { if (noJumps || testDay || x.soft) continue; if (w.half && ses === 'legB') continue; for (const [j, s, r] of w.j) out.push({ id: j, s: s || EX[j].s, r: r ? [r, r] : EX[j].r, d: EX[j].d }); continue; }
+    const rid = sw[id] && EX[sw[id]] && (!x.home || canHome(sw[id])) ? sw[id] : x.home && HOME[id] || id, e = EX[x.home ? id : rid], q = rx(cfg, rid); let s = x.home && rid !== id ? rx(cfg, id).s : q.s;
     // La primera semana es para encontrar los pesos: las series extra del volumen entran a partir de la segunda
     if (w.no === 1) s = Math.min(s, e.s);
-    if (S0.k !== 'rec') { if (w.half) s = Math.max(1, Math.ceil(s / 2)); else if (w.cut || testDay) s = Math.max(1, s - 1); }
+    if (S0.k !== 'rec') { if (w.half) s = Math.max(1, Math.ceil(s / 2)); else if (w.cut || testDay) s = Math.max(1, s - 1); if (x.soft && !w.half) s = Math.max(1, Math.ceil(s / 2)); }
     out.push({ id: rid, base: id, s, r: q.r, d: q.d });
   }
   if (x.order) { const ix = i => { const k = x.order.indexOf(i.base || i.id); return k < 0 ? 99 : k; }; out.sort((a, b) => ix(a) - ix(b)); }

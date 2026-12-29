@@ -48,7 +48,7 @@ const creaStreak = () => habitStreak(S.d, C, today(), d => !!day(d).crea);
 function progress() { // mejor serie de cada ejercicio por día
   const out = {};
   for (const d of Object.keys(S.d).sort()) for (const id in (S.d[d].log || {})) { const ss = setsOf(d, id); if (!ss.length || !EX[id]) continue;
-    const b = ss.reduce((a, x) => { const v = EX[id].u || EX[id].bw ? +x.r || 0 : e1rm(+x.kg, +x.r) || 0; return v > a.v ? { v, kg: +x.kg || 0, r: +x.r || 0 } : a; }, { v: 0, kg: 0, r: 0 });
+    const b = ss.reduce((a, x) => { const v = EX[id].band != null ? (+x.r || 0) + 20 * (x.b ?? EX[id].band) : EX[id].u || EX[id].bw ? +x.r || 0 : e1rm(+x.kg, +x.r) || 0; return v > a.v ? { v, kg: +x.kg || 0, r: +x.r || 0, ...(EX[id].band != null ? { b: x.b ?? EX[id].band } : {}) } : a; }, { v: 0, kg: 0, r: 0 });
     if (b.v) (out[id] = out[id] || []).push({ d, ...b, vol: ss.reduce((s, x) => s + (+x.kg || 0) * (+x.r || 0), 0) }); }
   return out;
 }

@@ -143,6 +143,9 @@ const lift = (down = 3, hold = 1, up = 1, a = 'Baja', b = 'Sube', c = 'Pausa') =
 const pull = (up = 1, hold = 1, down = 3, a = 'Tira', b = 'Vuelve', c = 'Aprieta') => [[a, 0, 1, up], ...(hold ? [[c, 1, 1, hold]] : []), [b, 1, 0, down], ['', 0, 0, .35]];
 const hold = (txt = 'Aguanta') => [[txt, 0, 1, 1.6], [txt, 1, 0, 1.6]];
 const lying = { h: [140, 134], t: -90, f: [172, AY], kk: -1 };
+const stepsBg = p => { const q = p.w * 12 % 1; let o = 'M56 184'; for (let k = -2; k <= 3; k++) { const x = 116 + 28 * k - 28 * q, y = 144 - 20 * k + 20 * q; if (x >= 178) break; o += `L${n1(Math.max(56, Math.min(178, x)))} ${n1(Math.min(GY, y))}L${n1(Math.max(56, Math.min(178, x + 28)))} ${n1(Math.min(GY, y))}`; } return `<path d="${o}V184Z" class="f stp"/>`; };
+// Goma: del color de la que se esté usando
+const gom = (...p) => `<path d="M${p.map(P).join('L')}" class="gom"/>`, grip = p => dot(p, 4.6, 'gomg');
 const ANIM = {
   squat: { sep: 1, k: [{ h: [114, 103], t: 5, f: [114, AY], ua: 125, la: 272 }, { h: [88, 145], t: 38, f: [112, AY], ua: 158, la: 305 }], ph: lift(3, 1, 1), under: s => plate(s.A.e, 18), fg: s => dot(s.A.e, 5, 'iron') + dot(s.A.e, 2.8, 'steel') },
   goblet: { k: [{ h: [114, 103], t: 3, f: [114, AY], a: ['s', 17, 20], ek: 1 }, { h: [90, 147], t: 26, f: [112, AY], a: ['s', 17, 20], ek: 1 }], ph: lift(3, 1, 1), fg: s => dbl(s.A.e, 90) },
@@ -192,7 +195,7 @@ const ANIM = {
   mobhip: { k: [{ h: [102, 142], t: 0, f: [142, AY], f2: [62, 176], fa2: 170, kk2: -1, a: [124, 128], ek: 1 }, { h: [116, 147], t: -4, f: [142, AY], f2: [62, 176], fa2: 170, a: [138, 130], ek: 1 }], ph: [['Avanza', 0, 1, 2], ['Respira', 1, 1, 2], ['Vuelve', 1, 0, 1.5]], mat: 1 },
   stepdown: { k: [{ h: [104, 84.5], t: 5, f: [106, 159], f2: [122, 160], fa2: -8, a: ['s', 14, 47] }, { h: [96, 105], t: 27, f: [106, 159], f2: [128, 176], fa2: -16, a: ['s', 44, 14] }], ph: [['Baja despacio', 0, 1, 4], ['Roza el suelo', 1, 1, .5], ['Sube', 1, 0, 1.2], ['', 0, 0, .35]], bg: () => box(76, 164, 42) },
   stairs: { fn: w => { const L_ = [0, .5].map(k => { const v = (w * 6 + k) % 1; if (v < .6) return [130 - 56 * v, 139 + 40 * v]; const q = (v - .6) / .4, e = ease(q); return [96.4 + 33.6 * e, 163 - 24 * Math.min(1, q * 1.5) - 13 * Math.sin(Math.PI * q)]; }); return { h: [106, 87 + 1.5 * Math.sin(w * 24 * Math.PI)], t: 9, f: L_[0], f2: L_[1], fa: 0, fa2: 0, a: [146, 86], ek: 1, w }; }, turns: 6, ph: [['Pie entero', 0, 0, 9]],
-    bg: (s, p) => { const q = p.w * 12 % 1; let o = 'M56 184'; for (let k = -2; k <= 3; k++) { const x = 116 + 28 * k - 28 * q, y = 144 - 20 * k + 20 * q; o += `L${n1(Math.max(56, Math.min(178, x)))} ${n1(Math.min(GY, y))}L${n1(Math.max(56, Math.min(178, x + 28)))} ${n1(Math.min(GY, y))}`; } return `<path d="${o}V184Z" class="f stp"/>` + post(150, 84, 178, 60, 5) + post(178, 34, 178, GY, 7); } },
+    bg: (s, p) => stepsBg(p) + post(150, 84, 178, 60, 5) + post(178, 34, 178, GY, 7) },
   backwalk: { fn: w => { const g = k => { const v = (w * 5 + k) % 1; if (v < .6) return [[97 + 46 * v / .6, 171], v < .12 ? 26 * (1 - v / .12) : v > .5 ? -16 * (v - .5) / .1 : 0]; const q = (v - .6) / .4, e = ease(q); return [[143 - 46 * e, 171 - 11 * Math.sin(Math.PI * q)], -16 + 42 * e]; }, A = g(0), B = g(.5); return { h: [116, 95 + 1.2 * Math.sin(w * 20 * Math.PI)], t: 3, f: A[0], fa: A[1], f2: B[0], fa2: B[1], a: [96, 92], ek: -1, a2: [96, 92], ek2: -1, w }; }, turns: 5, ph: [['Pasos cortos', 0, 0, 8]],
     bg: (s, p) => { let o = `<rect x="56" y="176" width="150" height="8" rx="4" class="f belt"/>`; for (let i = 0; i < 6; i++) { const x = 58 + (i * 22.7 + p.w * 5 * 76.7) % 136; o += `<path d="M${n1(x)} 180h9" class="beltl"/>`; } return o + post(62, 176, 50, 78, 6) + pad(34, 62, 26, 12) + post(56, 92, 104, 92, 5); } },
   // estiramientos
@@ -216,8 +219,26 @@ const ANIM = {
   turnjump: { v: 'f', k: [{ h: [120, 128], fL: [102, AY], fR: [138, AY], A: [34, 38], Arel: 1, ek: -1 }, { h: [120, 78], fL: [112, 146], fR: [128, 146], sx: .15, A: [14, -34], Arel: 1, ek: -1 }, { h: [120, 128], fL: [102, AY], fR: [138, AY], sx: 1, A: [34, 38], Arel: 1, ek: -1 }], ph: [['Salta y gira', 0, 1, .3, 'o'], ['', 1, 2, .3, 'i'], ['Clava 2 s', 2, 2, 2]] },
   jumpgo: { k: [crouch(50), { h: [56, 78], t: 0, f: [54, 155], fa: 55, ua: -40, la: -52 }, crouch(62, { ua: 44, la: 8 }), { h: [98, 108], t: 26, f: [74, 172], fa: 45, th2: 10, sh2: 100, ua: 58, la: -24, ua2: 134, la2: 44 }, { h: [136, 104], t: 24, th: 10, sh: 96, f2: [114, 172], fa2: 45, ua: 134, la: 44, ua2: 58, la2: -24 }, { h: [174, 106], t: 24, f: [154, 172], fa: 45, th2: 10, sh2: 100, ua: 58, la: -24, ua2: 134, la2: 44 }], ph: [['Salta', 0, 1, .24, 'o'], ['', 1, 2, .26, 'i'], ['¡Ya!', 2, 3, .28, 'l'], ['Arranca', 3, 4, .24, 'l'], ['Arranca', 4, 5, .24, 'l'], ['', 5, 5, .6]] },
 };
+// En casa: las mismas figuras, con gomas, silla y escalera
+Object.assign(ANIM, {
+  hrow: { k: [{ h: [82, 171], t: 16, f: [156, 176], fa: -80, a: [140, 142], ek: 1 }, { h: [82, 171], t: -4, f: [156, 176], fa: -80, a: [100, 146], ek: 1 }], ph: pull(1, 1, 3), mat: 1, fg: s => gom([161, 170], s.A.e) + grip(s.A.e) },
+  hpulld: { v: 'f', k: [{ ...FV, A: [24, 2], ek: 1 }, { ...FV, A: [47, 60], ek: 1 }], ph: pull(1, 1, 3, 'Abre y baja', 'Vuelve'), fg: s => gom(...s.hands) + s.hands.map(grip).join('') },
+  hpress: { k: [{ ...stand, a: ['s', 13, 13], ek: 1 }, { ...stand, a: ['s', 51, 5], ek: 1 }], ph: pull(1, 1, 3, 'Empuja', 'Vuelve'), fg: s => gom([s.sh[0] - 11, s.sh[1] + 14], [s.sh[0] - 2, s.sh[1] + 12], s.A.e) + grip(s.A.e) },
+  hohp: { v: 'f', k: [{ ...FV, A: [33, 38], ek: 1 }, { ...FV, A: [17, 2], ek: 1 }], ph: pull(1, 0, 3, 'Empuja', 'Baja'), fg: s => s.hands.map((p, i) => gom(p, [s.F[i][0] + (i ? 5 : -5), 183]) + grip(p)).join('') },
+  hlat: { ...ANIM.latraise, fg: s => s.hands.map((p, i) => gom(p, [s.F[i][0] + (i ? 5 : -5), 183]) + grip(p)).join('') },
+  hapart: { v: 'f', k: [{ ...FV, A: [22, 84], ek: -1 }, { ...FV, A: [64, 60], ek: -1 }], ph: pull(1, 1, 2, 'Abre', 'Vuelve'), fg: s => gom(...s.hands) + s.hands.map(grip).join('') },
+  hcurl: { ...ANIM.ezcurl, fg: s => gom(s.A.e, [122, 183]) + grip(s.A.e) },
+  hham: { ...ANIM.hammer, fg: s => gom(s.A.e, [122, 183]) + grip(s.A.e) },
+  htri: { k: [{ h: [116, 102], t: 2, f: [122, AY], f2: [106, AY], ua: 284, la: 158, a2: [98, 92], ek2: 1 }, { h: [116, 102], t: 2, f: [122, AY], f2: [106, AY], ua: 284, la: 282, a2: [98, 92], ek2: 1 }], ph: pull(1, 1, 3, 'Estira', 'Vuelve', 'Aprieta'), fg: s => gom(s.A.e, [s.sh[0] - 13, s.sh[1] + 12], s.A2.e) + grip(s.A.e) + grip(s.A2.e) },
+  hsquat: { k: [{ h: [114, 103], t: 3, f: [114, AY], a: ['s', 15, 6], ek: 1 }, { h: [89, 146], t: 32, f: [112, AY], a: ['s', 15, 6], ek: 1 }], ph: lift(4, 1, 1), under: s => gom([110, 183], [s.sh[0] - 6, s.sh[1] - 6]), fg: s => gom([118, 183], [s.sh[0] + 9, s.sh[1] - 3]) + grip(s.A.e) },
+  hrdl: { ...ANIM.rdl, fg: s => gom(s.A.e, [120, 183]) + grip(s.A.e) },
+  hbulg: { ...ANIM.bulgarian, fg: undefined, ph: lift(4, 1, 1), bg: () => pad(40, 150, 44, 8) + post(45, 96, 45, 150) + post(46, 158, 46, GY) + post(78, 158, 78, GY) },
+  hplank: { k: [ANIM.pushup.k[0], ANIM.pushup.k[0]], ph: hold(), mat: 1 },
+  hstairs: { ...ANIM.stairs, fn: w => ({ ...ANIM.stairs.fn(w), a: ['s', 16 + 13 * Math.sin(w * 12 * Math.PI), 44], ek: 1 }), bg: (s, p) => stepsBg(p) },
+});
 // Qué músculo trabaja en cada fase, en el orden de ph. «~» = ayuda o frena; sin nada = hace la fuerza
 const MU = {
+  hrow: 'back bi|back|back~ bi~', hpulld: 'back bi~|back|back~', hpress: 'chest tri~|chest|chest~', hohp: 'delt tri|delt~', hlat: 'delt|delt|delt~', hapart: 'back delt|back delt|delt~', hcurl: 'bi fore~|bi|bi~', hham: 'bi fore|bi|bi~ fore~', htri: 'tri|tri|tri~', hsquat: 'quad~ glute~|quad glute~|quad glute', hrdl: 'ham~ back~|ham back~|glute ham', hbulg: 'quad~|quad glute~|quad glute', hplank: 'core delt~|core delt~', hstairs: 'quad glute calf~ ham~',
   squat: 'quad~ glute~|quad glute~|quad glute', goblet: 'quad~ glute~|quad glute~ core~|quad glute', bwsquat: 'quad~ glute~|quad glute', legpress1: 'quad~|quad glute~|quad glute', legpress2: 'quad~|quad glute~|quad glute',
   legext: 'quad|quad|quad~', legcurl: 'ham calf~|ham|ham~', calf1: 'calf|calf|calf~', calfpress: 'calf|calf|calf~', sideplank: 'core glute~|core glute~', copen: 'add core~|add core|add~ core~',
   bench: 'chest~|chest|chest tri delt~', dbbench: 'chest~|chest|chest tri delt~', pushup: 'chest~ core~|chest tri core~', incline: 'chest~ delt~|chest delt~|chest delt tri',
