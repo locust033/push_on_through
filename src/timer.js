@@ -19,6 +19,9 @@ function analog(left, total) {
   return `<svg viewBox="0 0 200 200" class="t-ana" aria-hidden="true"><circle cx="100" cy="100" r="96" stroke-width="5" fill="none"/>${tick}<path d="M100 100V52" stroke-width="7" transform="rotate(${m} 100 100)" stroke-linecap="round"/><path d="M100 118V24" stroke-width="3" transform="rotate(${a} 100 100)" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="currentColor"/></svg>`;
 }
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s); };
+// En el iPhone, la franja de la hora toma el color de fondo de la página o del elemento fijo que esté arriba: se pintan los dos
+function tint(col) { for (const e of [document.documentElement, document.body]) e.style.background = col || ''; if (T.el) T.el.style.backgroundColor = col || ''; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = col || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); }
+const greyed = h => { const c = rgb(h), g = (.2126 * c.red + .7152 * c.green + .0722 * c.blue) * 255 * .72 * .65 + 26 * .35, x = Math.round(g).toString(16).padStart(2, '0'); return '#' + x + x + x; };
 const T = { el: null, last: -1, col: '', game: null, opt: false, phr: 0, raf: 0 };
 let AC = null, wake = null;
 function audio() { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
@@ -29,18 +32,27 @@ function startTimer(sec, o = {}) { audio(); S.loc.timer = { end: Date.now() + se
 const tLeft = () => { const t = S.loc.timer; return !t ? 0 : t.pause != null ? t.pause : (t.end - Date.now()) / 1000; };
 function openTimer() {
   if (!S.loc.timer) return; awake(true); closeTimerEl(); const el = document.createElement('div'); el.className = 'timer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Temporizador'); document.body.appendChild(el); document.body.classList.add('noscroll'); T.el = el; T.last = -1; T.col = '';
-  el.innerHTML = `<div class="t-bg"></div><div class="t-wipe"></div><div class="t-top"><button data-act="tMin" class="t-ib" aria-label="Minimizar">${I.down}</button><span class="t-kind"></span><button data-act="tSound" class="t-ib" aria-label="Sonido"></button></div>
+  el.innerHTML = `<div class="t-bg"></div><div class="t-wipe"></div><div class="t-top"><button data-act="tMin" class="t-ib" aria-label="Minimizar">${I.down}</button><span class="t-kind"></span><button data-act="tOpt" class="t-ib" aria-label="Personalizar" aria-expanded="false">${I.gear}</button></div>
   <div class="t-main"><div class="t-num" aria-live="off"></div><p class="t-phr"></p></div><div class="t-gamebox" hidden></div>
   <div class="t-low"><p class="t-next"></p><div class="t-btns"><button data-act="tAdd" data-v="-15">−15 s</button><button data-act="tPause" class="t-pause"></button><button data-act="tAdd" data-v="15">+15 s</button></div><div class="t-btns two"><button data-act="tBored">${I.game}<span>¿Te aburres?</span></button><button data-act="tSkip">Saltar</button></div>
-  <button class="t-sip" data-act="tSip" hidden>${I.drop}<span>Da un trago: +100 ml</span></button><div class="t-cust"></div></div>`;
-  paintCust(); loopTimer();
+  <button class="t-sip" data-act="tSip" hidden>${I.drop}<span>Da un trago: +100 ml</span></button></div>`;
+  loopTimer();
 }
 // La partida a medias se guarda para el siguiente descanso
 function stopGame() { if (!T.game) return; T.saved = T.saved || {}; T.saved[T.game.id] = T.game.save(); T.game.stop(); T.game = null; }
-function closeTimerEl() { stopGame(); if (T.el) { T.el.remove(); T.el = null; } document.body.classList.remove('noscroll'); }
-function paintCust() { if (!T.el) return; const t = C.timer;
-  T.el.querySelector('.t-cust').innerHTML = `<div class="t-row" role="group" aria-label="Estilo">${Object.keys(STY_N).map(k => `<button data-act="tStyle" data-v="${k}" class="${t.style === k ? 'on' : ''}" aria-pressed="${t.style === k}">${STY_N[k]}</button>`).join('')}</div><div class="t-row pals" role="group" aria-label="Colores">${Object.keys(PAL).map(k => `<button data-act="tPal" data-v="${k}" class="${t.pal === k ? 'on' : ''}" aria-pressed="${t.pal === k}" aria-label="${PAL_N[k]}" style="background:linear-gradient(90deg,${PAL[k].slice(0, 5).map((c, i) => `${c} ${i * 20}% ${(i + 1) * 20}%`).join(',')})"></button>`).join('')}<button data-act="tPhr" class="${t.phr ? 'on' : ''}" aria-pressed="${!!t.phr}">Frases</button></div>`;
-  T.last = -1; T.col = ''; }
+function closeTimerEl() { stopGame(); if (T.el) { T.el.remove(); T.el = null; T.opt = false; topTint(); } document.body.classList.remove('noscroll'); }
+// Todo lo que se puede cambiar del temporizador, detrás de la ruedecita. La cuenta sigue mientras tanto.
+const mini = k => k === 'digital' ? digital('45') : k === 'analogico' ? analog(45, 60) : k === 'redondo' ? '<svg viewBox="0 0 200 200" class="t-ring"><circle cx="100" cy="100" r="88" class="r0"/><circle cx="100" cy="100" r="88" class="r1" pathLength="100" stroke-dasharray="75 100"/></svg><span>45</span>' : '<span>45</span>';
+function paintOpt() {
+  if (!T.el) return; const t = C.timer; let p = T.el.querySelector('.t-opt'); T.el.querySelector('[data-act=tOpt]').setAttribute('aria-expanded', !!T.opt);
+  if (!T.opt) { if (p) p.remove(); return; }
+  if (!p) { p = document.createElement('div'); p.className = 't-opt'; T.el.appendChild(p); }
+  p.innerHTML = `<div class="t-obk" data-act="tOpt"></div><div class="t-obox" role="dialog" aria-label="Personalizar el temporizador"><div class="t-oh"><h2>Tu temporizador</h2><button class="ib" data-act="tOpt" aria-label="Cerrar">${I.x}</button></div>
+    <div class="t-sty" role="group" aria-label="Reloj">${Object.keys(STY_N).map(k => `<button data-act="tStyle" data-v="${k}" class="${t.style === k ? 'on' : ''}" aria-pressed="${t.style === k}"><i class="mini m-${k}">${mini(k)}</i>${STY_N[k]}</button>`).join('')}</div>
+    <div class="t-pal" role="group" aria-label="Colores">${Object.keys(PAL).map(k => `<button data-act="tPal" data-v="${k}" class="${t.pal === k ? 'on' : ''}" aria-pressed="${t.pal === k}"><i>${PAL[k].slice(0, 5).map(c => `<b style="background:${c}"></b>`).join('')}</i>${PAL_N[k]}</button>`).join('')}</div>
+    ${sw('tPhr', t.phr, 'Frases')}${sw('tSound', t.sound, 'Sonido al acabar')}</div>`;
+}
+const redraw = () => { T.last = -1; T.col = ''; paintOpt(); };
 // Color según el tiempo: uno cada 10 s y, en los últimos 10, uno por segundo
 function timerColor(left) { const p = PAL[C.timer.pal] || PAL.arco, s = Math.ceil(left); return s <= 10 ? p[(10 - s + 10) % p.length] : p[Math.floor(s / 10) % p.length]; }
 function loopTimer() {
@@ -48,13 +60,13 @@ function loopTimer() {
   const left = tLeft(), s = Math.max(0, Math.ceil(left)), el = T.el;
   if (s !== T.last) {
     const first = T.last < 0, col = timerColor(Math.max(1, left)); T.last = s;
-    if (col !== T.col) { const w = el.querySelector('.t-wipe'), bg = el.querySelector('.t-bg'); bg.style.background = T.col || col; w.style.background = col; w.classList.remove('go'); void w.offsetWidth; if (!first) w.classList.add('go'); else bg.style.background = col; T.col = col; el.style.setProperty('--ti', inkOn(col)); el.style.setProperty('--tb', col); const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = col; }
-    const st = C.timer.style, txt = mmss(left), num = el.querySelector('.t-num'); num.className = 't-num s-' + st + (s <= 10 ? ' last' : '') + (txt.length > 3 ? ' long' : '');
+    if (col !== T.col) { const w = el.querySelector('.t-wipe'), bg = el.querySelector('.t-bg'); bg.style.background = T.col || col; w.style.background = col; w.classList.remove('go'); void w.offsetWidth; if (!first) w.classList.add('go'); else bg.style.background = col; T.col = col; tint(col); el.style.setProperty('--ti', inkOn(col)); el.style.setProperty('--tb', col);  }
+    const st = C.timer.style, txt = mmss(left), num = el.querySelector('.t-num'); num.className = 't-num s-' + st + (s <= 10 ? ' last' : '') + (txt.length > 3 ? ' long' : '') + (txt[0] === '1' ? ' one' : '');
     num.innerHTML = st === 'digital' ? digital(txt) : st === 'analogico' ? analog(s, t.total) + `<span class="t-small">${txt}</span>` : st === 'redondo' ? `<svg viewBox="0 0 200 200" class="t-ring" aria-hidden="true"><circle cx="100" cy="100" r="92" class="r0"/><circle cx="100" cy="100" r="92" class="r1" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, left / t.total * 100))} 100"/></svg><span>${txt}</span>` : `<span>${txt}</span>`;
     if (!first && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const q = num.querySelector('span:not(.t-small)') || num.firstElementChild; q.animate([{ transform: `scale(${s <= 10 ? 1.28 : 1.05})` }, { transform: 'scale(1)' }], { duration: s <= 10 ? 420 : 240, easing: 'cubic-bezier(.2,.9,.3,1.3)' }); }
     el.querySelector('.t-kind').textContent = { rest: 'Descanso', work: 'Aguanta', free: 'Temporizador' }[t.kind];
     el.querySelector('.t-next').textContent = t.next ? 'Luego: ' + t.next : ''; el.querySelector('.t-pause').textContent = t.pause != null ? 'Seguir' : 'Pausa';
-    el.querySelector('[data-act=tSound]').innerHTML = C.timer.sound ? I.sound : I.mute; el.querySelector('.t-sip').hidden = !t.sip; el.querySelector('[data-act=tBored]').hidden = t.kind === 'work';
+    el.querySelector('.t-sip').hidden = !t.sip; el.querySelector('[data-act=tBored]').hidden = t.kind === 'work';
     const ph = el.querySelector('.t-phr'); ph.textContent = C.timer.phr && C.phrases.length ? C.phrases[(T.phr + Math.floor((t.total - s) / 25)) % C.phrases.length] : '';
     if (!first && t.pause == null && s > 0 && s <= 3) beep(660);
   }
@@ -70,7 +82,7 @@ function endTimer(rang) {
 // Se acaba el descanso en mitad de una partida: todo se congela en gris y toca volver
 const BACK = ['Back to work', 'Time to lift', 'Break’s over'];
 function freeze(t) {
-  T.game.pause(); const el = T.el; el.classList.add('frozen'); const d = document.createElement('div'); d.className = 't-frz'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'Fin del descanso');
+  T.game.pause(); T.opt = false; paintOpt(); const el = T.el; el.classList.add('frozen'); tint(greyed(T.col || '#555555')); const d = document.createElement('div'); d.className = 't-frz'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'Fin del descanso');
   d.innerHTML = `<p class="t-back">${BACK[Math.floor(Math.random() * BACK.length)]}</p>${t.next ? `<p class="t-frn">Ahora: ${esc(t.next)}</p>` : ''}<button data-act="tBack" disabled>Vamos</button>${T.game.save() ? '<p class="t-frs">Tu partida se queda guardada para el próximo descanso</p>' : ''}`;
   // medio segundo sin botón, para no cerrarlo sin querer con el último toque del juego
   el.appendChild(d); setTimeout(() => { const b = d.querySelector('button'); b.disabled = false; b.focus({ preventScroll: true }); }, 600);
