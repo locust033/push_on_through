@@ -131,21 +131,42 @@ function signIn(silent) {
   const o = { client_id: CLIENT_ID, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: SCOPE, state: s, prompt: silent ? 'none' : 'select_account' };
   location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams(o);
 }
-const canSilent = () => AUTH.ever && S.loc.db && navigator.onLine !== false && Date.now() - (ls.get(SILENT_FAIL) || 0) > 10 * 60e3 && !S.loc.timer;
+const canSilent = () => AUTH.ever && S.loc.db && navigator.onLine !== false && Date.now() - (ls.get(SILENT_FAIL) || 0) > 12 * 36e5 && !S.loc.timer;
 // El permiso de Google dura una hora. Se renueva solo al abrir o volver a la app, o cuando llevas un rato sin tocarla; nunca en mitad de una sesión.
 let renewing = false, lastAct = 0;
 const netOk = () => fetch('manifest.webmanifest?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then(r => r.ok).catch(() => false);
 const inUse = () => UI.ses || UI.test || UI.lca || UI.sheet || T.el || S.loc.timer || document.hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
 const setSt = s => { SYNC.st = s; paintSync(); return false; };
 async function renew() {
-  if (!S.loc.db || ready() || renewing || DEMO) return false;
+  if (!S.loc.db || linked() || renewing || DEMO) return false; if (S.loc.key && S.loc.keyDb === S.loc.db && !stale()) return setSt('auth');
   if (!canSilent() || inUse()) return setSt('auth');
   renewing = true; const ok = await netOk(); renewing = false;
   if (!ok) return setSt('net'); if (inUse()) return setSt('auth');
   try { sessionStorage.setItem('pushon-ui', JSON.stringify({ tab: UI.tab, cal: UI.cal, calDay: UI.calDay, food: UI.food, foodView: UI.foodView, y: scrollY })); } catch (e) {}
   signIn(true); return true;
 }
-function signOut() { Object.assign(AUTH, { token: null, exp: 0, ever: false }); ls.set(AUTH_KEY, AUTH); SYNC.st = 'off'; render(); }
+// ----- Conexión fija: con la hoja publicada como aplicación web, la app habla con ella con su clave y no hay que volver a entrar en Google -----
+const direct = () => !!(S.loc.key && S.loc.keyDb === S.loc.db && C.hrUrl) && Date.now() - (S.loc.dirBad || 0) > 5 * 6e4, linked = () => ready() || direct();
+// Sin sincronizar desde hace rato: hasta entonces no se molesta con avisos, porque todo está guardado en el dispositivo
+const stale = () => Date.now() - (S.loc.at || 0) > 12 * 36e5;
+async function dcall(o, key = S.loc.key) {
+  let t = ''; for (let i = 0; ; i++) { try { t = await (await fetch(C.hrUrl, { method: 'POST', credentials: 'omit', body: JSON.stringify({ k: key, ...o }), signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined })).text(); break; } catch (e) { if (!await netOk()) throw { code: 'net' }; if (i) throw { code: 'dir', why: 'red' }; } }
+  let r = null; try { r = JSON.parse(t); } catch (e) {} if (r && r.ok) return r; throw { code: 'dir', why: (r && r.e) || 'script' };
+}
+const TABS_A1 = { DATOS: 'DATOS!A1:B6000', AVISOS: 'AVISOS!A1:C500', PULSO: 'PULSO!A1:B400' };
+const readTab = async (tab, o) => direct() ? (await dcall({ ...o, r: tab })).v : (await gapi(`/${S.loc.db}/values/${RQ(TABS_A1[tab])}`)).values || [];
+// Con Google recién abierto y la dirección puesta, pide o crea la clave, prueba que funciona y la guarda en este dispositivo
+let pairing = false;
+async function pair(say) {
+  if (DEMO || pairing || !C.hrUrl || !S.loc.db || !ready() || S.loc.key && S.loc.keyDb === S.loc.db || !say && Date.now() - (S.loc.pairAt || 0) < 30 * 6e4) return; pairing = true; S.loc.pairAt = Date.now(); S.loc.pairErr = '';
+  try {
+    const find = async () => ((await gapi(`/${S.loc.db}/values/${RQ(TABS_A1.AVISOS)}`)).values || []).find(r => r[0] === 'clave' && r[1]); let r = await find();
+    if (!r) { await gapi(`/${S.loc.db}/values/${RQ('AVISOS!A1:C1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'POST', { values: [['clave', 'k_' + b64u(crypto.getRandomValues(new Uint8Array(32))), new Date().toISOString()]] }); r = await find(); }
+    await dcall({ r: 'AVISOS' }, r[1]); Object.assign(S.loc, { key: r[1], keyDb: S.loc.db, dirBad: 0 }); toast('Conexión fija: ya no hace falta volver a entrar');
+  } catch (e) { S.loc.pairErr = e.why || e.code || 'script'; if (say) toast('Todavía no responde. Revisa los pasos'); }
+  pairing = false; persist(true); if (UI.tab === 'ajustes' && !UI.sheet) render(true);
+}
+function signOut() { S.loc.key = ''; persist(true); Object.assign(AUTH, { token: null, exp: 0, ever: false }); ls.set(AUTH_KEY, AUTH); SYNC.st = 'off'; render(); }
 async function gapi(path, method = 'GET', body) {
   if (!ready()) throw { code: 'auth' };
   let r; try { r = await fetch('https://sheets.googleapis.com/v4/spreadsheets' + path, { method, headers: { Authorization: 'Bearer ' + AUTH.token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); }
@@ -178,10 +199,11 @@ let syncing = false, again = false, syncT = null;
 function queueSync(ms = 2500) { if (!S.loc.db || DEMO) return; if (SYNC.st === 'ok') SYNC.st = 'wait'; clearTimeout(syncT); syncT = setTimeout(() => sync(), ms); }
 async function sync() {
   if (!S.loc.db || DEMO) return; if (syncing) { again = true; return; }
-  if (!ready()) { SYNC.st = 'auth'; paintSync(); return; }
+  if (!linked()) { SYNC.st = 'auth'; paintSync(); return; }
   syncing = true; SYNC.st = 'busy'; paintSync(); let changed = false; const sent = { ...S.dirty };
   try {
-    const rows = (await gapi(`/${S.loc.db}/values/${RQ('DATOS!A1:B6000')}`)).values || [], at = {};
+    const dir = direct(), rowOf = k => [k, JSON.stringify(k === 'cfg' ? { v: S.cfg, t: S.ct } : k === 'tests' ? { v: flatTests(), t: S.tt } : { v: S.d[k.slice(2)] || {}, t: S.t[k.slice(2)] || {} })];
+    const rows = await readTab('DATOS', dir && Object.keys(S.dirty).length ? { w: Object.keys(S.dirty).map(rowOf) } : {}), at = {};
     rows.forEach((r, i) => { if (i && r[0]) at[r[0]] = i + 1; });
     const need = new Set(Object.keys(S.dirty));
     rows.forEach((r, i) => { if (!i || !r[0] || !r[1]) return; let x; try { x = JSON.parse(r[1]); } catch (e) { return; } let m;
@@ -192,12 +214,11 @@ async function sync() {
       if (m.ch) changed = true; if (m.up) need.add(r[0]); else need.delete(r[0]); });
     refreshC();
     const data = []; let next = rows.length + 1; if (next < 2) next = 2;
-    for (const k of need) { const o = k === 'cfg' ? { v: S.cfg, t: S.ct } : k === 'tests' ? { v: flatTests(), t: S.tt } : { v: S.d[k.slice(2)] || {}, t: S.t[k.slice(2)] || {} };
-      data.push({ range: `DATOS!A${at[k] || next}:B${at[k] || next++}`, values: [[k, JSON.stringify(o)]] }); }
-    if (data.length) await gapi(`/${S.loc.db}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data });
-    for (const k in sent) delete S.dirty[k]; persist(); SYNC.st = 'ok'; SYNC.at = Date.now(); SYNC.msg = '';
-    if (C.stats && (data.length || changed)) queueStats(); setTimeout(pullHr, 0);
-  } catch (e) { SYNC.st = e.code === 'auth' ? 'auth' : e.code === 'net' ? 'net' : 'err'; SYNC.msg = errTxt(e); if (!e.code) console.error(e); }
+    for (const k of need) data.push({ range: `DATOS!A${at[k] || next}:B${at[k] || next++}`, values: [rowOf(k)] });
+    if (data.length && dir) await dcall({ w: data.map(q => q.values[0]) }); else if (data.length) await gapi(`/${S.loc.db}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data });
+    for (const k in sent) delete S.dirty[k]; persist(); SYNC.st = 'ok'; SYNC.at = S.loc.at = Date.now(); SYNC.msg = '';
+    if (C.stats && (data.length || changed)) queueStats(); setTimeout(pullHr, 0); setTimeout(pair, 0);
+  } catch (e) { if (e.code === 'dir') { S.loc.dirBad = Date.now(); if (e.why === 'clave') S.loc.key = ''; persist(); e.code = 'auth'; if (ready()) again = true; } SYNC.st = e.code === 'auth' ? 'auth' : e.code === 'net' ? 'net' : 'err'; SYNC.msg = errTxt(e); if (!e.code) console.error(e); }
   syncing = false; paintSync(); if (changed) render(true);
   if (again || Object.keys(S.dirty).length && SYNC.st === 'ok') { again = false; queueSync(1200); }
 }
@@ -207,10 +228,10 @@ const HR_KEY = 'pushon-hr', hrRaw = () => unpackHr(ls.get(HR_KEY) || []).map(q =
 const stampOf = v => { const s = String(v || '').replace(/^t /, ''), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s); return (m ? new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5], +m[6] || 0).getTime() : Date.parse(s)) || 0; };
 let hrAt = 0, hrBusy = false;
 async function pullHr(force) {
-  if (DEMO || !C.hrUrl || !S.loc.db || !ready() || hrBusy || force !== true && Date.now() - hrAt < 6e4) return; hrBusy = true; hrAt = Date.now();
+  if (DEMO || !C.hrUrl || !S.loc.db || !linked() || hrBusy || force !== true && Date.now() - hrAt < 6e4) return; hrBusy = true; hrAt = Date.now();
   try {
-    const v = (await gapi(`/${S.loc.db}/values/${RQ('AVISOS!A1:C500')}`)).values || [], r = v.find(q => q[0] === 'pulso'), at = r ? stampOf(r[1]) : 0; setHb(v);
-    if (at && at !== S.loc.hrSeen) { ls.set(HR_KEY, (await gapi(`/${S.loc.db}/values/${RQ('PULSO!A1:B400')}`)).values || []); S.loc.hrSeen = at; persist(); gotHr(applyHr(hrRaw())); }
+    const v = await readTab('AVISOS'), r = v.find(q => q[0] === 'pulso'), at = r ? stampOf(r[1]) : 0; setHb(v);
+    if (at && at !== S.loc.hrSeen) { ls.set(HR_KEY, await readTab('PULSO')); S.loc.hrSeen = at; persist(); gotHr(applyHr(hrRaw())); }
   } catch (e) {} hrBusy = false;
 }
 

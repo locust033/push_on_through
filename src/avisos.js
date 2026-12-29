@@ -90,7 +90,25 @@ function storeHr(book, add, date) {
   const rows = Object.keys(M).filter(k => k >= min).sort().map(k => [k, M[k]]); if (n) tab.getRange(1, 1, n, 2).clearContent(); if (rows.length) tab.getRange(1, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
   stamp(book.getSheetByName('AVISOS'), 'pulso', 'n ' + Object.values(add).reduce((s, t) => s + pairsHr(t).length, 0));
 }
+// La app también lee y guarda por aquí, con una clave que solo está en esta hoja y en los dispositivos que han entrado una vez con Google. Así no caduca cada hora.
+// w: filas que guardar, campo a campo y ganando lo último que se tocó · r: pestaña que devolver
+function web(j, book, lock) {
+  const no = e => JSON.stringify({ e }), grid = (t, w) => t && t.getLastRow() ? t.getRange(1, 1, t.getLastRow(), w).getDisplayValues() : [], av = book && book.getSheetByName('AVISOS'), src = book && book.getSheetByName('DATOS'); if (!av || !src) return no('hoja');
+  const key = (grid(av, 2).find(r => r[0] === 'clave') || [])[1]; if (!key || key.length < 40 || j.k !== key) return no('clave'); const o = { ok: 1 };
+  if (Array.isArray(j.w) && j.w.length) {
+    if (!lock.tryLock(20000)) return no('ocupada');
+    try { const at = {}, now = {}; let n = src.getLastRow(); grid(src, 2).forEach((r, i) => { if (i && r[0]) { at[r[0]] = i + 1; now[r[0]] = r[1]; } }); if (!n) { src.appendRow(['clave', 'datos']); n = 1; }
+      for (const [k, x] of j.w) { if (!/^(cfg|tests|d:\d{4}-\d\d-\d\d)$/.test(k)) continue; const a = JSON.parse(x); let b = null; try { b = JSON.parse(now[k]); } catch (z) {} const v = (b && b.v) || {}, t = (b && b.t) || {};
+        for (const f in a.t) if (a.t[f] > (t[f] || 0)) { t[f] = a.t[f]; if (a.v && f in a.v) v[f] = a.v[f]; else delete v[f]; }
+        const s = JSON.stringify({ v, t }); if (s !== now[k]) src.getRange(at[k] || (at[k] = ++n), 1, 1, 2).setValues([[k, s]]); now[k] = s; }
+    } finally { lock.releaseLock(); }
+  }
+  // De AVISOS solo salen las horas: ni la clave ni las de los avisos
+  if (j.r === 'DATOS') o.v = grid(src, 2); else if (j.r === 'PULSO') o.v = grid(book.getSheetByName('PULSO'), 2); else if (j.r === 'AVISOS') o.v = grid(av, 2).filter(r => r[0] === 'script' || r[0] === 'pulso');
+  return JSON.stringify(o);
+}
 function pulso(e, book, util, cache, lock) {
+  { let j = null; try { j = JSON.parse(e.postData.contents); } catch (x) {} if (j && typeof j.k === 'string') return web(j, book, lock); }
   const date = util.formatDate(new Date(), 'Europe/Madrid', 'yyyy-MM-dd'), c = (e && e.postData && e.postData.contents) || '', tries = [c, Object.values((e && e.parameter) || {}).join('\n')];
   try { const j = JSON.parse(c); tries.unshift(typeof j === 'string' ? j : Object.values(j).flat().join('\n')); } catch (x) {}
   let L = []; for (const t of tries) { L = parseRaw(t, date); if (L.length) break; } if (!L.length) return 'No veo medidas. Revisa que el campo lleve la burbuja azul de Texto.';

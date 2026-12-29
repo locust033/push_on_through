@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.21', '2026-12-29', ['Conexión fija con tu hoja: se entra con Google una vez por dispositivo y no caduca', 'El aviso de sincronizar solo sale si llevas medio día sin subir nada']],
   ['0.20', '2026-12-29', ['Apartado LCA: tres bloques cortos con guía, lo que falta para volver a jugar y cómo usar el EMS', 'El agua, con dos decimales']],
   ['0.19', '2026-12-29', ['Las frases del agua, en inglés como las demás']],
   ['0.18', '2026-12-29', ['Entrenar en casa: la misma sesión con gomas, silla, escalón y bici']],

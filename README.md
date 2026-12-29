@@ -28,6 +28,7 @@ Los textos de la app no usan género para hablar de quien la usa.
 - `HOME`, `BANDS` y `WARM_H` en `src/data.js`: por qué ejercicio se cambia cada uno al entrenar en casa, y las gomas.
 - `RMT` en `src/data.js` y `rmSheet` en `src/ui.js`: prueba de fuerza entre piernas, 5 repeticiones al límite.
 - `STRETCH` y `STR_FOR` en `src/data.js`: estiramientos y cuáles tocan según la sesión.
+- `direct`, `dcall` y `pair` en `src/core.js`, con `web` en `src/avisos.js`: la conexión fija. La app habla con la hoja publicada como aplicación web usando una clave que solo está en la hoja privada y en cada dispositivo.
 - `src/lca.js`: el apartado LCA. `LX` son los ejercicios, `LR` los bloques y `lcaToday` decide cuál toca cada día.
 - `src/avisos.js`, `src/mensajes.js` y `src/apps-script.js`: los avisos y la recepción del pulso. El build los junta en `avisos.js`, que es lo que descarga el Apps Script; si cambia algo, no hay que volver a pegar nada.
 

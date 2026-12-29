@@ -509,6 +509,7 @@ const unpackHr = rows => rows.flatMap(r => { const m = /^h:(\d{4}-\d\d-\d\d)T(\d
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.21', '2026-12-29', ['Conexión fija con tu hoja: se entra con Google una vez por dispositivo y no caduca', 'El aviso de sincronizar solo sale si llevas medio día sin subir nada']],
   ['0.20', '2026-12-29', ['Apartado LCA: tres bloques cortos con guía, lo que falta para volver a jugar y cómo usar el EMS', 'El agua, con dos decimales']],
   ['0.19', '2026-12-29', ['Las frases del agua, en inglés como las demás']],
   ['0.18', '2026-12-29', ['Entrenar en casa: la misma sesión con gomas, silla, escalón y bici']],
@@ -1175,21 +1176,42 @@ function signIn(silent) {
   const o = { client_id: CLIENT_ID, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: SCOPE, state: s, prompt: silent ? 'none' : 'select_account' };
   location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams(o);
 }
-const canSilent = () => AUTH.ever && S.loc.db && navigator.onLine !== false && Date.now() - (ls.get(SILENT_FAIL) || 0) > 10 * 60e3 && !S.loc.timer;
+const canSilent = () => AUTH.ever && S.loc.db && navigator.onLine !== false && Date.now() - (ls.get(SILENT_FAIL) || 0) > 12 * 36e5 && !S.loc.timer;
 // El permiso de Google dura una hora. Se renueva solo al abrir o volver a la app, o cuando llevas un rato sin tocarla; nunca en mitad de una sesión.
 let renewing = false, lastAct = 0;
 const netOk = () => fetch('manifest.webmanifest?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then(r => r.ok).catch(() => false);
 const inUse = () => UI.ses || UI.test || UI.lca || UI.sheet || T.el || S.loc.timer || document.hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
 const setSt = s => { SYNC.st = s; paintSync(); return false; };
 async function renew() {
-  if (!S.loc.db || ready() || renewing || DEMO) return false;
+  if (!S.loc.db || linked() || renewing || DEMO) return false; if (S.loc.key && S.loc.keyDb === S.loc.db && !stale()) return setSt('auth');
   if (!canSilent() || inUse()) return setSt('auth');
   renewing = true; const ok = await netOk(); renewing = false;
   if (!ok) return setSt('net'); if (inUse()) return setSt('auth');
   try { sessionStorage.setItem('pushon-ui', JSON.stringify({ tab: UI.tab, cal: UI.cal, calDay: UI.calDay, food: UI.food, foodView: UI.foodView, y: scrollY })); } catch (e) {}
   signIn(true); return true;
 }
-function signOut() { Object.assign(AUTH, { token: null, exp: 0, ever: false }); ls.set(AUTH_KEY, AUTH); SYNC.st = 'off'; render(); }
+// ----- Conexión fija: con la hoja publicada como aplicación web, la app habla con ella con su clave y no hay que volver a entrar en Google -----
+const direct = () => !!(S.loc.key && S.loc.keyDb === S.loc.db && C.hrUrl) && Date.now() - (S.loc.dirBad || 0) > 5 * 6e4, linked = () => ready() || direct();
+// Sin sincronizar desde hace rato: hasta entonces no se molesta con avisos, porque todo está guardado en el dispositivo
+const stale = () => Date.now() - (S.loc.at || 0) > 12 * 36e5;
+async function dcall(o, key = S.loc.key) {
+  let t = ''; for (let i = 0; ; i++) { try { t = await (await fetch(C.hrUrl, { method: 'POST', credentials: 'omit', body: JSON.stringify({ k: key, ...o }), signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined })).text(); break; } catch (e) { if (!await netOk()) throw { code: 'net' }; if (i) throw { code: 'dir', why: 'red' }; } }
+  let r = null; try { r = JSON.parse(t); } catch (e) {} if (r && r.ok) return r; throw { code: 'dir', why: (r && r.e) || 'script' };
+}
+const TABS_A1 = { DATOS: 'DATOS!A1:B6000', AVISOS: 'AVISOS!A1:C500', PULSO: 'PULSO!A1:B400' };
+const readTab = async (tab, o) => direct() ? (await dcall({ ...o, r: tab })).v : (await gapi(`/${S.loc.db}/values/${RQ(TABS_A1[tab])}`)).values || [];
+// Con Google recién abierto y la dirección puesta, pide o crea la clave, prueba que funciona y la guarda en este dispositivo
+let pairing = false;
+async function pair(say) {
+  if (DEMO || pairing || !C.hrUrl || !S.loc.db || !ready() || S.loc.key && S.loc.keyDb === S.loc.db || !say && Date.now() - (S.loc.pairAt || 0) < 30 * 6e4) return; pairing = true; S.loc.pairAt = Date.now(); S.loc.pairErr = '';
+  try {
+    const find = async () => ((await gapi(`/${S.loc.db}/values/${RQ(TABS_A1.AVISOS)}`)).values || []).find(r => r[0] === 'clave' && r[1]); let r = await find();
+    if (!r) { await gapi(`/${S.loc.db}/values/${RQ('AVISOS!A1:C1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'POST', { values: [['clave', 'k_' + b64u(crypto.getRandomValues(new Uint8Array(32))), new Date().toISOString()]] }); r = await find(); }
+    await dcall({ r: 'AVISOS' }, r[1]); Object.assign(S.loc, { key: r[1], keyDb: S.loc.db, dirBad: 0 }); toast('Conexión fija: ya no hace falta volver a entrar');
+  } catch (e) { S.loc.pairErr = e.why || e.code || 'script'; if (say) toast('Todavía no responde. Revisa los pasos'); }
+  pairing = false; persist(true); if (UI.tab === 'ajustes' && !UI.sheet) render(true);
+}
+function signOut() { S.loc.key = ''; persist(true); Object.assign(AUTH, { token: null, exp: 0, ever: false }); ls.set(AUTH_KEY, AUTH); SYNC.st = 'off'; render(); }
 async function gapi(path, method = 'GET', body) {
   if (!ready()) throw { code: 'auth' };
   let r; try { r = await fetch('https://sheets.googleapis.com/v4/spreadsheets' + path, { method, headers: { Authorization: 'Bearer ' + AUTH.token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); }
@@ -1222,10 +1244,11 @@ let syncing = false, again = false, syncT = null;
 function queueSync(ms = 2500) { if (!S.loc.db || DEMO) return; if (SYNC.st === 'ok') SYNC.st = 'wait'; clearTimeout(syncT); syncT = setTimeout(() => sync(), ms); }
 async function sync() {
   if (!S.loc.db || DEMO) return; if (syncing) { again = true; return; }
-  if (!ready()) { SYNC.st = 'auth'; paintSync(); return; }
+  if (!linked()) { SYNC.st = 'auth'; paintSync(); return; }
   syncing = true; SYNC.st = 'busy'; paintSync(); let changed = false; const sent = { ...S.dirty };
   try {
-    const rows = (await gapi(`/${S.loc.db}/values/${RQ('DATOS!A1:B6000')}`)).values || [], at = {};
+    const dir = direct(), rowOf = k => [k, JSON.stringify(k === 'cfg' ? { v: S.cfg, t: S.ct } : k === 'tests' ? { v: flatTests(), t: S.tt } : { v: S.d[k.slice(2)] || {}, t: S.t[k.slice(2)] || {} })];
+    const rows = await readTab('DATOS', dir && Object.keys(S.dirty).length ? { w: Object.keys(S.dirty).map(rowOf) } : {}), at = {};
     rows.forEach((r, i) => { if (i && r[0]) at[r[0]] = i + 1; });
     const need = new Set(Object.keys(S.dirty));
     rows.forEach((r, i) => { if (!i || !r[0] || !r[1]) return; let x; try { x = JSON.parse(r[1]); } catch (e) { return; } let m;
@@ -1236,12 +1259,11 @@ async function sync() {
       if (m.ch) changed = true; if (m.up) need.add(r[0]); else need.delete(r[0]); });
     refreshC();
     const data = []; let next = rows.length + 1; if (next < 2) next = 2;
-    for (const k of need) { const o = k === 'cfg' ? { v: S.cfg, t: S.ct } : k === 'tests' ? { v: flatTests(), t: S.tt } : { v: S.d[k.slice(2)] || {}, t: S.t[k.slice(2)] || {} };
-      data.push({ range: `DATOS!A${at[k] || next}:B${at[k] || next++}`, values: [[k, JSON.stringify(o)]] }); }
-    if (data.length) await gapi(`/${S.loc.db}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data });
-    for (const k in sent) delete S.dirty[k]; persist(); SYNC.st = 'ok'; SYNC.at = Date.now(); SYNC.msg = '';
-    if (C.stats && (data.length || changed)) queueStats(); setTimeout(pullHr, 0);
-  } catch (e) { SYNC.st = e.code === 'auth' ? 'auth' : e.code === 'net' ? 'net' : 'err'; SYNC.msg = errTxt(e); if (!e.code) console.error(e); }
+    for (const k of need) data.push({ range: `DATOS!A${at[k] || next}:B${at[k] || next++}`, values: [rowOf(k)] });
+    if (data.length && dir) await dcall({ w: data.map(q => q.values[0]) }); else if (data.length) await gapi(`/${S.loc.db}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data });
+    for (const k in sent) delete S.dirty[k]; persist(); SYNC.st = 'ok'; SYNC.at = S.loc.at = Date.now(); SYNC.msg = '';
+    if (C.stats && (data.length || changed)) queueStats(); setTimeout(pullHr, 0); setTimeout(pair, 0);
+  } catch (e) { if (e.code === 'dir') { S.loc.dirBad = Date.now(); if (e.why === 'clave') S.loc.key = ''; persist(); e.code = 'auth'; if (ready()) again = true; } SYNC.st = e.code === 'auth' ? 'auth' : e.code === 'net' ? 'net' : 'err'; SYNC.msg = errTxt(e); if (!e.code) console.error(e); }
   syncing = false; paintSync(); if (changed) render(true);
   if (again || Object.keys(S.dirty).length && SYNC.st === 'ok') { again = false; queueSync(1200); }
 }
@@ -1251,10 +1273,10 @@ const HR_KEY = 'pushon-hr', hrRaw = () => unpackHr(ls.get(HR_KEY) || []).map(q =
 const stampOf = v => { const s = String(v || '').replace(/^t /, ''), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s); return (m ? new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5], +m[6] || 0).getTime() : Date.parse(s)) || 0; };
 let hrAt = 0, hrBusy = false;
 async function pullHr(force) {
-  if (DEMO || !C.hrUrl || !S.loc.db || !ready() || hrBusy || force !== true && Date.now() - hrAt < 6e4) return; hrBusy = true; hrAt = Date.now();
+  if (DEMO || !C.hrUrl || !S.loc.db || !linked() || hrBusy || force !== true && Date.now() - hrAt < 6e4) return; hrBusy = true; hrAt = Date.now();
   try {
-    const v = (await gapi(`/${S.loc.db}/values/${RQ('AVISOS!A1:C500')}`)).values || [], r = v.find(q => q[0] === 'pulso'), at = r ? stampOf(r[1]) : 0; setHb(v);
-    if (at && at !== S.loc.hrSeen) { ls.set(HR_KEY, (await gapi(`/${S.loc.db}/values/${RQ('PULSO!A1:B400')}`)).values || []); S.loc.hrSeen = at; persist(); gotHr(applyHr(hrRaw())); }
+    const v = await readTab('AVISOS'), r = v.find(q => q[0] === 'pulso'), at = r ? stampOf(r[1]) : 0; setHb(v);
+    if (at && at !== S.loc.hrSeen) { ls.set(HR_KEY, await readTab('PULSO')); S.loc.hrSeen = at; persist(); gotHr(applyHr(hrRaw())); }
   } catch (e) {} hrBusy = false;
 }
 
@@ -1490,12 +1512,12 @@ const btn = (act, label, cls = '', data = '') => `<button class="btn ${cls}" dat
 const seg_ = (act, opts, cur, lab) => `<div class="seg" role="group" aria-label="${lab}">${opts.map(([v, n]) => `<button data-act="${act}" data-v="${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${n}</button>`).join('')}</div>`;
 const sw = (act, on, label, sub = '', data = '') => `<button class="sw" role="switch" aria-checked="${!!on}" data-act="${act}" ${data}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><i></i></button>`;
 const repsTxt = i => `${i.s} × ${i.r[0] === i.r[1] ? i.r[0] : i.r[0] + '–' + i.r[1]}${uOf(i.id)}`;
-function syncChip() { const m = { off: ['Solo aquí', I.cloud], ok: ['Guardado', I.check], wait: ['Por subir', I.cloud], busy: ['Guardando', I.cloud], auth: ['Entrar', I.cloud], net: ['Sin conexión', I.cloud], err: ['Revisar', I.cloud] }[SYNC.st]; return `<button class="chip sync s-${SYNC.st}" data-act="syncTap">${m[1]}<span>${m[0]}</span></button>`; }
+function syncChip() { const calm = SYNC.st === 'auth' && !stale(), st = calm ? (Object.keys(S.dirty).length ? 'wait' : 'ok') : SYNC.st, m = { off: ['Solo aquí', I.cloud], ok: ['Guardado', I.check], wait: ['Por subir', I.cloud], busy: ['Guardando', I.cloud], auth: ['Entrar', I.cloud], net: ['Sin conexión', I.cloud], err: ['Revisar', I.cloud] }[st]; return `<button class="chip sync s-${st}" data-act="syncTap">${m[1]}<span>${m[0]}</span></button>`; }
 // Aviso claro cuando algo no se está sincronizando
 function syncBar() {
   const n = Object.keys(S.dirty).length, b = (t, a, l, x = '') => `<div class="sbar"><p>${t}</p><button class="btn sm" data-act="${a}">${l}</button>${x}</div>`, none = '<div class="sbar" hidden></div>';
   if (!S.loc.db) return S.loc.barOff && Date.now() - S.loc.barOff < 5 * 864e5 ? none : b('<b>Solo se guarda en este dispositivo.</b> Conéctalo para ver lo mismo en el móvil y el ordenador.', 'goSync', 'Conectar', `<button class="ib" data-act="barX" aria-label="Ocultar">${I.x}</button>`);
-  if (SYNC.st === 'auth') return b(`<b>Sin sincronizar.</b> ${n ? 'Tienes cambios sin subir. ' : ''}Entra con Google y se pone al día.`, 'gIn', 'Entrar');
+  if (SYNC.st === 'auth') return stale() ? b(`<b>Sin sincronizar.</b> ${n ? 'Tienes cambios sin subir. ' : ''}Entra con Google y se pone al día. <button class="lnk" data-act="goSync">Que no lo pida más</button>`, 'gIn', 'Entrar') : none;
   if (SYNC.st === 'err') return b(`<b>No se ha podido sincronizar.</b> ${esc(SYNC.msg)}`, 'goSync', 'Revisar');
   return none;
 }
@@ -1732,7 +1754,7 @@ function viewTests() {
 const hbOk = () => Date.now() - (S.loc.hb || 0) < 3 * 36e5;
 let hbAt = 0;
 function setHb(v) { const r = v.find(q => q[0] === 'script'), was = hbOk(); S.loc.hb = r ? stampOf(r[1]) : 0; persist(); if (was !== hbOk() && UI.tab === 'ajustes' && !UI.sheet) render(true); }
-async function checkHb() { if (DEMO || !S.loc.db || !ready() || Date.now() - hbAt < 6e4) return; hbAt = Date.now(); try { setHb((await gapi(`/${S.loc.db}/values/${RQ('AVISOS!A1:B500')}`)).values || []); } catch (e) {} }
+async function checkHb() { if (DEMO || !S.loc.db || !linked() || Date.now() - hbAt < 6e4) return; hbAt = Date.now(); try { setHb(await readTab('AVISOS')); } catch (e) {} }
 const isApp = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 // Objetivo: cambia series, repeticiones, descansos, kilos, comida y agua de golpe
 const SRC = [['10 series o más por músculo y semana', 'ACSM 2026, 137 revisiones', 'https://acsm.org/science-spotlight-acsm-releases-new-position-stand-on-resistance-training/'], ['Más series, más músculo, pero cada vez suman menos', 'Pelland 2024, 67 estudios', 'https://sportrxiv.org/index.php/server/preprint/view/460'], ['Descansar más de 60 s; pasados 90 s casi no cambia', 'Singer 2024', 'https://pubmed.ncbi.nlm.nih.gov/39205815/'], ['Acabar cerca del fallo, sin llegar', 'Robinson 2024, 55 estudios', 'https://www.fau.edu/newsdesk/articles/muscle-growth-strength-study'], ['El mismo peso en todas las series: la pirámide no gana', 'Angleri 2017', 'https://pubmed.ncbi.nlm.nih.gov/28130627/'], ['Comer un poco de más, no mucho', 'Helms 2023', 'https://pubmed.ncbi.nlm.nih.gov/37914977/'], ['Un recorte de 500 kcal frena el músculo', 'Murphy 2022', 'https://www.pubmed.gov/34623696/'], ['Proteína: a partir de 1,6 g por kilo', 'Morton 2018', 'https://pubmed.ncbi.nlm.nih.gov/28698222/']];
@@ -1759,6 +1781,13 @@ const SETS = [
   ['App', [['google', 'Google Sheets', 'cloud', sheetSt], ['avisos', 'Avisos', 'bell', () => S.loc.push ? (C.rem.on ? 'Activados' : 'En pausa') : 'Sin activar'], ['pulso', 'Reloj y pulso', 'heart', () => C.hrUrl ? (S.loc.hrSeen ? 'Automático' : 'A medias') : 'A mano'], ['prueba', 'Modo prueba', 'flask', () => DEMO ? 'En marcha' : ''], ['copia', 'Copia de seguridad', 'save', () => '']]],
 ];
 const setName = k => SETS.flatMap(g => g[1]).find(q => q[0] === k)[1];
+// Publicar la hoja como aplicación web: sirve para el pulso y para no volver a entrar en Google
+const webSteps = () => `<ol class="steps"><li>${btn('cpScript', 'Copiar el código', 'sm')}</li><li>${S.loc.db ? `<a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${esc(S.loc.db)}/edit">Abre la hoja privada</a>` : 'Conecta antes Google Sheets y abre la hoja privada'}. Menú <b>Extensiones</b>, <b>Apps Script</b>. Borra lo que haya, pega y pulsa <b>Guardar</b>.</li><li>Arriba a la derecha: <b>Implementar</b>, <b>Nueva implementación</b>. En la rueda, elige <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Pulsa <b>Implementar</b> y acepta los permisos.</li><li>Copia la <b>URL</b> que sale, acabada en /exec, y pégala aquí:<form data-form="hrUrl" class="inl"><input name="t" inputmode="url" autocapitalize="off" value="${esc(C.hrUrl)}" placeholder="https://script.google.com/…" aria-label="Dirección de tu hoja"><button class="btn">Guardar</button></form></li></ol>`;
+const PAIR_ERR = { hoja: 'La dirección responde, pero desde ahí no llega a la hoja.', red: 'La dirección no responde. Comprueba que en «Quién tiene acceso» ponga Cualquier usuario.', script: 'Lo que responde no es el código de la app. Cópialo otra vez y haz una implementación nueva.' };
+function fixCard() {
+  if (S.loc.key && S.loc.keyDb === S.loc.db) return `<p class="hrok">${I.check}<span><b>Conexión fija.</b> En este dispositivo no hace falta volver a entrar.</span></p>`;
+  return `<details ${UI.fix || C.hrUrl ? 'open' : ''}><summary>Que no pida entrar cada vez</summary>${C.hrUrl ? `<p>${S.loc.pairErr ? PAIR_ERR[S.loc.pairErr] || 'Todavía no se ha podido comprobar.' : 'La dirección ya está puesta.'} ${ready() ? '' : 'Entra con Google una vez más en este dispositivo y queda fija.'}</p>${ready() ? btn('pairGo', 'Probar ahora', 'wide') : ''}<details><summary>Ver los pasos</summary>${webSteps()}</details>` : `<p class="mute">Google solo da permiso para una hora. Con esto, la app habla con tu hoja directamente. Se hace una vez, en el ordenador, y es lo mismo que pide el pulso.</p>${webSteps()}`}</details>`;
+}
 function setPages() {
   const r = C.rem, link = S.loc.db ? `${location.origin}${location.pathname}?db=${S.loc.db}` : '', ts = (k, l) => `<label class="fl">${l}<input type="time" data-rem="${k}" value="${esc(r[k])}"></label>`;
   return {
@@ -1766,11 +1795,11 @@ function setPages() {
     aspecto: () => `<section class="card"><div class="themes">${Object.keys(THEMES).map(k => `<button data-act="theme" data-v="${k}" class="th-${k} ${C.theme === k ? 'on' : ''}" aria-pressed="${C.theme === k}" ${k === 'propio' ? `style="--p1:${esc(C.accent)}"` : ''}><i></i><i></i><i></i><span>${THEMES[k]}</span></button>`).join('')}</div>${C.theme === 'propio' ? `<label class="fl">Tu color<input type="color" data-ch="accent" value="${esc(C.accent)}"></label>` : ''}${seg_('mode', [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], C.mode, 'Modo')}${seg_('shape', [['round', 'Formas redondas'], ['sharp', 'Formas rectas']], C.shape, 'Formas')}</section>`,
     tempo: () => `<section class="card">${timerOpts()}${sw('autoRest', C.autoRest, 'Empezar el descanso solo', 'Al marcar una serie, sin tocar el botón')}${btn('tTry', 'Probar 20 s', 'wide')}</section>`,
     frases: () => `<section class="card"><ul class="phr">${C.phrases.map((p, i) => `<li><span>${esc(p)}</span><button class="ib" data-act="phDel" data-i="${i}" aria-label="Quitar frase">${I.x}</button></li>`).join('')}</ul><form data-form="phAdd" class="inl"><input name="t" maxlength="140" placeholder="Añade una frase" aria-label="Nueva frase"><button class="btn">Añadir</button></form></section>`,
-    google: () => `<section class="card" id="gsheet">${!S.loc.db ? `<p>Para ver lo mismo en todos tus dispositivos, tienen que usar <b>la misma hoja</b>.</p><h3>Es el primero que conecto</h3>${btn('gStart', 'Entrar y crear mis hojas', 'pri wide')}<h3>Ya la tengo en otro</h3><p class="mute">En el otro: Ajustes, Google Sheets, Copiar enlace para otro dispositivo. Pégalo aquí:</p><form data-form="dbLink" class="inl"><input name="t" placeholder="Pega el enlace" aria-label="Enlace del otro dispositivo" autocapitalize="off"><button class="btn">Conectar</button></form>` : `<p>${{ ok: 'Todo guardado.', busy: 'Guardando…', wait: 'Hay cambios por subir.', auth: 'Entra con Google para sincronizar.', net: 'Sin conexión. Se subirá luego.', err: esc(SYNC.msg), off: '' }[SYNC.st]}</p>${ready() ? btn('syncNow', 'Sincronizar ahora', 'wide') : btn('gIn', 'Entrar con Google', 'pri wide')}
+    google: () => `<section class="card" id="gsheet">${!S.loc.db ? `<p>Para ver lo mismo en todos tus dispositivos, tienen que usar <b>la misma hoja</b>.</p><h3>Es el primero que conecto</h3>${btn('gStart', 'Entrar y crear mis hojas', 'pri wide')}<h3>Ya la tengo en otro</h3><p class="mute">En el otro: Ajustes, Google Sheets, Copiar enlace para otro dispositivo. Pégalo aquí:</p><form data-form="dbLink" class="inl"><input name="t" placeholder="Pega el enlace" aria-label="Enlace del otro dispositivo" autocapitalize="off"><button class="btn">Conectar</button></form>` : `<p>${{ ok: 'Todo guardado.', busy: 'Guardando…', wait: 'Hay cambios por subir.', auth: 'Todo está guardado aquí. Entra con Google para subirlo.', net: 'Sin conexión. Se subirá luego.', err: esc(SYNC.msg), off: '' }[SYNC.st]}</p>${linked() ? btn('syncNow', 'Sincronizar ahora', 'wide') : btn('gIn', 'Entrar con Google', 'pri wide')}${fixCard()}
     <p class="dbc">Código de tu hoja: <b>${esc(dbCode())}</b></p><p class="mute">Tiene que ser el mismo en el móvil y en el ordenador.</p><details><summary>El código no coincide</summary><p class="mute">Copia el enlace en el otro dispositivo y pégalo aquí. Se junta lo de los dos.</p><form data-form="dbLink" class="inl"><input name="t" placeholder="Pega el enlace" aria-label="Enlace del otro dispositivo" autocapitalize="off"><button class="btn">Juntar</button></form></details>
-    ${C.stats ? `<a class="btn wide" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${esc(C.stats)}/edit">${I.sheet}Abrir la hoja de estadísticas</a><p class="mute">Para compartirla, usa el botón Compartir de Google Sheets. Incluye tu rodilla, tu comida y tu pulso.</p>` : btn('mkStats', 'Crear la hoja de estadísticas', 'wide')}
+    ${C.stats ? `<a class="btn wide" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${esc(C.stats)}/edit">${I.sheet}Abrir la hoja de estadísticas</a>${ready() ? '' : btn('statsNow', 'Ponerla al día', 'wide')}<p class="mute">${ready() ? '' : `Esta se actualiza solo cuando entras con Google${S.loc.statsAt ? `. Última vez: ${dShort(isoD(new Date(S.loc.statsAt)))}, ${clk(S.loc.statsAt)}` : ''}. `}Para compartirla, usa el botón Compartir de Google Sheets. Incluye tu rodilla, tu comida y tu pulso.</p>` : btn('mkStats', 'Crear la hoja de estadísticas', 'wide')}
     ${btn('cpLink', `${I.link}Copiar enlace para otro dispositivo`, 'wide')}<details><summary>Hoja privada</summary><p class="mute">Aquí guarda la app tus datos y las claves de los avisos. No la compartas.</p><a class="lnk" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${esc(S.loc.db)}/edit">Abrir la hoja privada</a>${btn('gOut', 'Salir de Google en este dispositivo', 'sm')}</details>`}${SYNC.msg && SYNC.st !== 'err' ? `<p class="note mid">${esc(SYNC.msg)}</p>` : ''}</section>`,
-    avisos: () => `<section class="card" id="avisos">${UI.pushMsg ? `<p class="note mid">${esc(UI.pushMsg)}</p>` : ''}${S.loc.push ? `<p>Activados en este dispositivo.</p>${btn('pushTest', 'Ver un ejemplo', 'wide')}` : !S.loc.db ? '<p>Primero conecta Google Sheets.</p>' + btn('setGo', 'Ir a Google Sheets', 'pri wide', 'data-v="google"') : !('PushManager' in window) || !isApp() && /iphone|ipad/i.test(navigator.userAgent) ? '<p>En el iPhone, abre la app desde el icono de la pantalla de inicio para activarlos.</p>' : btn('pushOn', 'Activar avisos', 'pri wide')}
+    avisos: () => `<section class="card" id="avisos">${UI.pushMsg ? `<p class="note mid">${esc(UI.pushMsg)}</p>${S.loc.db && !ready() ? btn('gIn', 'Entrar con Google', 'wide') : ''}` : ''}${S.loc.push ? `<p>Activados en este dispositivo.</p>${btn('pushTest', 'Ver un ejemplo', 'wide')}` : !S.loc.db ? '<p>Primero conecta Google Sheets.</p>' + btn('setGo', 'Ir a Google Sheets', 'pri wide', 'data-v="google"') : !('PushManager' in window) || !isApp() && /iphone|ipad/i.test(navigator.userAgent) ? '<p>En el iPhone, abre la app desde el icono de la pantalla de inicio para activarlos.</p>' : btn('pushOn', 'Activar avisos', 'pri wide')}
     ${hbOk() ? '<p>Tu hoja los está enviando sola.</p>' : `<details ${S.loc.push ? 'open' : ''}><summary>Preparar el envío, una sola vez</summary><p class="mute">Mejor en el ordenador. Los manda tu propia hoja de Google, cada 10 minutos.</p><ol class="steps"><li>${btn('cpScript', 'Copiar el código', 'sm')}</li><li>${S.loc.db ? `<a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${esc(S.loc.db)}/edit">Abre la hoja privada</a>` : 'Abre en Google Drive la hoja <b>Push On Through · Datos de la app (privado)</b>'}. Menú <b>Extensiones</b>, <b>Apps Script</b>.</li><li>Borra lo que haya, pega el código y pulsa <b>Guardar</b>.</li><li>Pulsa <b>Ejecutar</b> y acepta los permisos.</li></ol></details>`}
     ${sw('remOn', r.on, 'Recibir avisos')}<div class="two">${ts('crea', 'Creatina')}${ts('gym', 'Sesión del día')}${ts('streak', 'Racha en peligro')}</div>${sw('postOn', r.post, 'Después de entrenar', 'Si se te olvida terminar la sesión o abrir Salud de Huawei')}${sw('wOn', r.wOn, 'Recordar beber agua', 'Solo si vas por debajo de tu ritmo')}<div class="two">${ts('wFrom', 'Agua desde')}${ts('wTo', 'Agua hasta')}<label class="fl">Cada cuántas horas<select data-rem="wEvery">${[1, 2, 3, 4].map(n => `<option ${+r.wEvery === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><p class="mute">Pueden llegar con unos minutos de retraso.</p></section>`,
     semana: () => `<section class="card"><div class="wkcfg">${[1, 2, 3, 4, 5, 6, 0].map(n => `<div><b>${capz(WDL[n])}</b><select data-wk="${n}" aria-label="Sesión del ${WDL[n]}">${Object.keys(SES).map(k => `<option value="${k}" ${C.week[n] === k ? 'selected' : ''}>${SES[k].n}</option>`).join('')}</select><button class="tick sm ${C.foot.includes(n) ? 'on' : ''}" data-act="wkFoot" data-v="${n}" aria-pressed="${C.foot.includes(n)}" aria-label="Fútbol el ${WDL[n]}">${I.ball}</button></div>`).join('')}</div></section>`,
@@ -1778,7 +1807,7 @@ function setPages() {
     musica: () => `<section class="card"><p>Una lista por estilo. En la sesión, toca la nota y elige.</p><div class="mus">${music().map((q, i) => `<div><input data-mus="n" data-i="${i}" value="${esc(q.n)}" maxlength="24" placeholder="Estilo" aria-label="Nombre del estilo"><button class="ib" data-act="musDel" data-i="${i}" aria-label="Quitar ${esc(q.n)}">${I.x}</button><input data-mus="u" data-i="${i}" value="${esc(q.u)}" placeholder="Pega el enlace de Spotify" aria-label="Enlace de ${esc(q.n)}" inputmode="url" autocapitalize="off"></div>`).join('')}</div>${btn('musAdd', `${I.plus}Añadir otro estilo`, 'wide')}</section>`,
     pulso: () => { const seen = S.loc.hrSeen, ok = C.hrUrl && seen, n = C.hrUrl ? hrRaw() : [], last = n.length ? Math.max(...n.map(q => q.t)) : 0, from0 = `<details><summary>Aún no tengo el atajo «Pulso gym»</summary><ol class="steps"><li>En <b>Salud de Huawei</b>: Yo, Gestión de privacidad, Uso compartido de datos y autorización, <b>Salud de Apple</b>. Actívalo todo.</li><li>En los <b>Ajustes del iPhone</b>: Apps, Atajos, Avanzado. Activa <b>Permitir compartir grandes cantidades de datos</b>.</li><li>En <b>Atajos</b>, crea uno nuevo y llámalo <b>Pulso gym</b>, tal cual.</li><li>Añade <b>Buscar muestras médicas</b>. Tipo: <b>Frecuencia cardiaca</b>. Filtro: <b>Fecha de inicio es hoy</b>. Sin límite.</li><li>Añade <b>Texto</b>. Toca dentro y, encima del teclado, pulsa <b>Muestras médicas</b>. Toca la burbuja azul y elige <b>Fecha de inicio</b>.</li><li>Pulsa Intro, mete otra vez <b>Muestras médicas</b> y deja esa burbuja como está, o elige <b>Valor</b>.</li></ol></details>`;
       return `<section class="card">${ok ? `<p class="hrok">${I.check}<span><b>Llega solo.</b> Última medida: ${last ? `${isoD(new Date(last)) === today() ? 'hoy' : dShort(isoD(new Date(last)))} a las ${clk(last)}` : 'aún ninguna'}.</span></p>` : ''}<p>La app se queda <b>solo con el rato en que entrenas</b>. Con cada serie que marcas, sabe qué es esfuerzo y qué es descanso.</p><h3>Cada vez que entrenes</h3><ol class="steps"><li>En el reloj, empieza un entreno (Fuerza, Correr…). Así mide sin parar.</li><li>Al acabar, termínalo en el reloj y abre un momento <b>Salud de Huawei</b>.</li><li>Vuelve a la app. ${C.hrUrl ? 'El pulso está en Progreso, Salud.' : 'Pulsa <b>Leer el reloj</b> y luego <b>Pegar aquí</b>.'}</li></ol></section>
-    <section class="card"><details ${ok ? '' : 'open'}><summary>Que llegue solo, una sola vez</summary><h3>1. En el ordenador</h3><ol class="steps"><li>${btn('cpScript', 'Copiar el código', 'sm')}</li><li>${S.loc.db ? `<a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${esc(S.loc.db)}/edit">Abre la hoja privada</a>` : 'Conecta antes Google Sheets y abre la hoja privada'}. Menú <b>Extensiones</b>, <b>Apps Script</b>. Borra lo que haya, pega y pulsa <b>Guardar</b>.</li><li>Arriba a la derecha: <b>Implementar</b>, <b>Nueva implementación</b>. En la rueda, elige <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Pulsa <b>Implementar</b>.</li><li>Copia la <b>URL</b> que sale, acabada en /exec, y pégala aquí:<form data-form="hrUrl" class="inl"><input name="t" inputmode="url" autocapitalize="off" value="${esc(C.hrUrl)}" placeholder="https://script.google.com/…" aria-label="Dirección de tu hoja"><button class="btn">Guardar</button></form></li></ol>
+    <section class="card"><details ${ok ? '' : 'open'}><summary>Que llegue solo, una sola vez</summary><h3>1. En el ordenador</h3>${webSteps()}
     <h3>2. En el iPhone, atajo «Pulso gym»</h3><ol class="steps"><li>${C.hrUrl ? btn('cpHr', 'Copiar la dirección', 'sm') : 'Aquí saldrá la dirección para copiarla.'}</li><li>En <b>Texto</b>, toca la burbuja <b>Fecha de inicio</b>. Formato de fecha: <b>ISO 8601</b>, con la <b>hora</b> incluida. Así llegan también los segundos.</li><li>Quita <b>Copiar en el portapapeles</b> y añade <b>Obtener contenido de URL</b>. Pega la dirección.</li><li>Despliega sus opciones. Método: <b>POST</b>. Cuerpo: <b>JSON</b>. Añade un campo de tipo Texto: en la clave escribe <b>t</b> y en el valor pon la burbuja <b>Texto</b>.</li><li>Pulsa ▶ y elige <b>Permitir siempre</b>. Tiene que salir <b>Recibido</b>.</li></ol>
     <h3>3. Que se lance solo</h3><ol class="steps"><li>En Atajos, pestaña <b>Automatización</b>, <b>+</b>, <b>App</b>.</li><li>Elige <b>Salud de Huawei</b>, marca <b>Se cierra</b> y <b>Ejecutar inmediatamente</b>.</li><li>Elige <b>Pulso gym</b>. Listo.</li></ol>${from0}<p class="mute">La dirección es solo tuya: no la compartas. Las medidas sueltas se borran de tu hoja a los 7 días; en la app se queda lo de tus entrenos.</p></details></section>`; },
     prueba: () => `<section class="card"><p>Haz una sesión de mentira para trastear: series, descansos, juegos, agua o comida. No cuenta para la racha ni se guarda nada.</p>${DEMO ? btn('demoOff', 'Salir de la prueba', 'pri wide') : btn('demoOn', 'Empezar una prueba', 'wide')}</section>`,
@@ -1887,7 +1916,7 @@ function startDemo(d) {
 function endDemo(msg) {
   if (!DEMO) return; const raw = ls.get(LS_KEY); if (T.el) closeTimerEl(); T.saved = null; if (UI.sheet) closeSheet();
   if (raw && raw.d) S = { ...raw, loc: { ...raw.loc } }; else S = { d: {}, t: {}, cfg: {}, ct: {}, tests: {}, tt: {}, dirty: {}, loc: { db: '', best: {}, timer: null, asked: 0 } };
-  DEMO = false; refreshC(); applyTheme(); go(() => { UI.ses = null; UI.test = null; UI.lca = null; UI.open = null; UI.pend = null; UI.tab = 'hoy'; }); toast(msg || 'Fuera de la prueba. No se ha guardado nada'); if (S.loc.db && ready()) sync();
+  DEMO = false; refreshC(); applyTheme(); go(() => { UI.ses = null; UI.test = null; UI.lca = null; UI.open = null; UI.pend = null; UI.tab = 'hoy'; }); toast(msg || 'Fuera de la prueba. No se ha guardado nada'); if (S.loc.db && linked()) sync();
 }
 const NODEMO = ['gStart', 'gIn', 'gOut', 'mkStats', 'syncNow', 'syncTap', 'cpLink', 'pushOn', 'export', 'dbYes'];
 function markWent(d) { setDay(d, 'went', true); if (day(d).skip) setDay(d, 'skip', ''); if (!day(d).at && d === today()) setDay(d, 'at', Date.now()); }
@@ -1952,7 +1981,7 @@ const A = {
   calMv(e) { const [y, m] = (UI.cal || today().slice(0, 7)).split('-').map(Number); UI.cal = isoD(new Date(y, m - 1 + +e.dataset.v, 1, 12)).slice(0, 7); render(); }, calNow() { UI.cal = null; UI.calDay = null; render(); },
   calDay(e) { UI.calDay = e.dataset.d; render(); if (!matchMedia('(min-width: 980px)').matches) openSheet(dayPanel(UI.calDay)); }, went(e) { const d = e.dataset.d; day(d).went ? setDay(d, 'went', false) : markWent(d); reDay(d); }, skip(e) { const d = e.closest('.dp').dataset.d, v = e.dataset.v; setDay(d, 'skip', v); reDay(d); toast(v ? 'Apuntado. Tu racha no se corta' : 'Motivo quitado'); },
   unskip() { const d = today(); setDay(d, 'skip', ''); if (day(d).knee === 'r') setDay(d, 'knee', ''); render(); }, cant: () => openSheet(dayPanel(today())),
-  goSync() { A.tab({ dataset: { v: 'ajustes' } }); A.setGo({ dataset: { v: 'google' } }); }, barX() { S.loc.barOff = Date.now(); persist(); paintSync(); },
+  pairGo: () => pair(1), goSync() { UI.fix = SYNC.st === 'auth'; A.tab({ dataset: { v: 'ajustes' } }); A.setGo({ dataset: { v: 'google' } }); }, barX() { S.loc.barOff = Date.now(); persist(); paintSync(); },
   footWk(e) { const d = e.dataset.d, m = monday(d), off = weekShift(S.d, C, d).now > 0; for (let i = 0; i < 7; i++) { const q = addD(m, i); if (off ? planOf(S.d, C, q).foot : day(q).foot === false) setDay(q, 'foot', off ? false : null); } reDay(d); toast(`${off ? 'Semana sin fútbol' : 'Vuelve el fútbol'}: comida y agua ajustadas`); },
   plan(e) { const d = e.closest('.dp').dataset.d; setDay(d, 'plan', e.dataset.v); reDay(d); }, foot(e) { const d = e.dataset.d; setDay(d, 'foot', !planOf(S.d, C, d).foot); reDay(d); toast(`${planOf(S.d, C, d).foot ? 'Con' : 'Sin'} fútbol: ${fL(waterGoal(S.d, C, d))} L de agua${C.showK ? ` y unas ${f0(kcalOf(S.d, C, d).mid)} kcal` : ''}`); }, match(e) { const d = e.dataset.d; setDay(d, 'match', day(d).match ? null : { r: '', h: '' }); reDay(d); },
   // comida
@@ -1974,11 +2003,11 @@ const A = {
   restAdj(e) { setCfg('restAdj', +e.dataset.v); render(); }, setAdj(e) { setCfg('setAdj', +e.dataset.v); render(); },
   // ajustes
   theme(e) { setCfg('theme', e.dataset.v); applyTheme(); render(); }, mode(e) { setCfg('mode', e.dataset.v); applyTheme(); render(); }, shape(e) { setCfg('shape', e.dataset.v); applyTheme(); render(); }, phDel(e) { const a = [...C.phrases]; a.splice(+e.dataset.i, 1); setCfg('phrases', a); render(); }, showK() { setCfg('showK', !C.showK); render(); }, remOn() { setCfg('rem', { ...C.rem, on: !C.rem.on }); render(); }, wOn() { setCfg('rem', { ...C.rem, wOn: !C.rem.wOn }); render(); }, wkFoot(e) { const n = +e.dataset.v; setCfg('foot', C.foot.includes(n) ? C.foot.filter(q => q !== n) : [...C.foot, n]); render(); },
-  syncTap() { if (!S.loc.db) return A.goSync(); if (!ready()) return signIn(false); sync(); }, syncNow: () => { sync(); queueStats(500); }, gIn: () => signIn(false), gOut: signOut,
+  statsNow() { if (ready()) return pushStats().then(() => { toast('Hoja de estadísticas al día'); render(true); }).catch(e => toast(errTxt(e))); S.loc.want = 'stats'; signIn(false); }, syncTap() { if (!S.loc.db) return A.goSync(); if (!linked()) return signIn(false); sync(); }, syncNow: () => { sync(); queueStats(500); }, gIn: () => signIn(false), gOut: signOut,
   gStart() { S.loc.want = 'create'; persist(true); signIn(false); }, async mkStats() { if (!ready()) return signIn(false); toast('Creando la hoja, tarda unos segundos…'); try { await createStats(); toast('Hoja creada'); } catch (x) { SYNC.msg = errTxt(x); } render(); },
   async cpLink() { const u = `${location.origin}${location.pathname}?db=${S.loc.db}`; try { if (navigator.share && /iphone|ipad|android/i.test(navigator.userAgent)) await navigator.share({ title: 'Push On Through', url: u }); else { await navigator.clipboard.writeText(u); toast('Enlace copiado. Ábrelo en el otro dispositivo'); } } catch (x) { if (x.name !== 'AbortError') openSheet(`<h2>Enlace para otro dispositivo</h2><input readonly value="${esc(u)}">`); } },
   async cpScript() { try { await navigator.clipboard.writeText(APPS_SCRIPT); toast('Código copiado'); } catch (x) { openSheet(`<h2>Código de los avisos</h2><p class="mute">Selecciónalo todo y cópialo.</p><textarea readonly rows="14" class="code">${esc(APPS_SCRIPT)}</textarea>`); } },
-  pushOn() { const perm = Notification.requestPermission(); UI.pushMsg = 'Activando…'; render(); enablePush(perm).then(() => { UI.pushMsg = ''; toast('Avisos activados'); }).catch(x => { UI.pushMsg = x.code ? errTxt(x) : x.msg || String(x.message || x); }).finally(() => render()); }, async pushTest() { const r = await navigator.serviceWorker.ready; r.showNotification('Tu botella te echa de menos', { body: 'Llevas 1,25 L. Un trago y seguimos.', icon: 'icons/icon-192.png', tag: 'test' }); },
+  pushOn() { if (!ready()) { UI.pushMsg = 'Para esto hace falta entrar un momento en Google. Al volver, pulsa otra vez Activar avisos.'; render(); return; } const perm = Notification.requestPermission(); UI.pushMsg = 'Activando…'; render(); enablePush(perm).then(() => { UI.pushMsg = ''; toast('Avisos activados'); }).catch(x => { UI.pushMsg = x.code ? errTxt(x) : x.msg || String(x.message || x); }).finally(() => render()); }, async pushTest() { const r = await navigator.serviceWorker.ready; r.showNotification('Tu botella te echa de menos', { body: 'Llevas 1,25 L. Un trago y seguimos.', icon: 'icons/icon-192.png', tag: 'test' }); },
   export() { const b = new Blob([JSON.stringify({ app: 'push-on', d: S.d, t: S.t, cfg: S.cfg, ct: S.ct, tests: S.tests, tt: S.tt })], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `push-on-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
 };
 function fillKg(row, f, v) { if (f !== 'kg') return; let n = row.nextElementSibling; while (n) { if (!n.classList.contains('ok')) n.querySelector('[data-set=kg]').value = f1(v); n = n.nextElementSibling; } }
@@ -1989,7 +2018,7 @@ const FORMS = {
   food(f) { const q = QUICK[+f.q.value], k = num(f.k.value), p = num(f.p.value); closeSheet(); addFood(UI.food || today(), { s: f.dataset.s, n: f.n.value.trim(), k: k != null ? k : q[1], p: p != null ? p : k != null ? 0 : q[2] }); },
   hr(f) { const h = {}; for (const k of ['avg', 'max', 'kcal', 'min']) { const v = num(f[k].value); if (v) h[k] = Math.round(v); } h.man = 1; if (UI.hr.w === 'g') setDay(f.dataset.d, 'hr', h); else setAct(f.dataset.d, UI.hr.w, { hr: h }); const end = UI.ses && UI.hr.w === 'g'; closeSheet(); if (end) A.endNo(); else render(); toast('Guardado'); },
   act(f) { const d = today(), [h, m] = f.a.value.split(':').map(Number), n = num(f.m.value); if (!n || n < 1 || n > 600) return toast('Pon los minutos'); const a = dOf(d); a.setHours(h, m, 0, 0); if (a > Date.now()) return toast('Esa hora aún no ha llegado'); setDay(d, 'acts', [...(day(d).acts || []), { k: $('#actk .on').dataset.v, a: a.getTime(), b: a.getTime() + n * 6e4 }]); if (C.hrUrl) applyHr(hrRaw()); render(); hrSheet(d, false, day(d).acts.length - 1); },
-  hrUrl(f) { const m = /https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/(?:u\/\d+\/)?s\/([\w-]{30,})\/(exec|dev)/.exec(f.t.value); if (!f.t.value.trim()) { setCfg('hrUrl', ''); return render(true); } if (!m) return toast('Tiene que empezar por https://script.google.com/macros/s/'); if (m[2] === 'dev') return toast('Esa es la de prueba. Copia la que acaba en /exec'); setCfg('hrUrl', m[0]); render(true); toast('Guardada. Ahora, en el iPhone'); },
+  hrUrl(f) { const m = /https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/(?:u\/\d+\/)?s\/([\w-]{30,})\/(exec|dev)/.exec(f.t.value); if (!f.t.value.trim()) { setCfg('hrUrl', ''); return render(true); } if (!m) return toast('Tiene que empezar por https://script.google.com/macros/s/'); if (m[2] === 'dev') return toast('Esa es la de prueba. Copia la que acaba en /exec'); setCfg('hrUrl', m[0]); S.loc.pairErr = ''; render(true); toast('Guardada'); if (ready()) pair(1); },
   dbLink(f) { const id = sheetId((f.t.value.match(/[?&]db=([\w-]+)/) || [])[1] || f.t.value.trim()); if (!id) return toast('Pega el enlace del otro dispositivo'); if (id === S.loc.db) return toast('Ya usas esa hoja'); S.loc.db = id; S.loc.push = false; markAll(); persist(true); if (ready()) { sync(); render(); } else signIn(false); },
 };
 // ===== EVENTOS =====
@@ -2028,13 +2057,13 @@ function maybeAsk() { if (DEMO || askEnd()) return; const d = today(), p = planO
 // Si vuelves mucho después de la última serie y no has terminado, lo pregunta
 function askEnd() { const d = today(), x = day(d), la = Math.max(x.last || 0, (x.str || {}).at || 0); if (DEMO || UI.sheet || S.loc.timer || !x.went || x.end || !la || Date.now() - la < 35 * 6e4 || Date.now() - (S.loc.askE || 0) < 60 * 6e4) return false; S.loc.askE = Date.now(); persist(); openSheet(`<h2>¿Has terminado de entrenar?</h2><p>La última serie fue a las ${clk(la)}.</p>${btn('endSes', 'Sí, ver el resumen', 'pri wide', `data-d="${d}"`)}${btn('closeSheet', 'No, sigo', 'wide')}`, 'small'); return true; }
 let shownDay = today(), hid = 0;
-document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); persist(true); if (Object.keys(S.dirty).length && ready()) sync(); return; } if (T.el) { awake(true); T.last = -1; T.col = ''; loopTimer(); } if (shownDay !== today()) { shownDay = today(); UI.calDay = null; UI.food = null; render(true); } const away = Date.now() - hid; hrAt = 0; if (S.loc.db) { if (ready()) sync(); else { renew().then(gone => { if (!gone && away > 60e3) maybeAsk(); }); return; } } if (away > 60e3) maybeAsk(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); persist(true); if (Object.keys(S.dirty).length && linked()) sync(); return; } if (T.el) { awake(true); T.last = -1; T.col = ''; loopTimer(); } if (shownDay !== today()) { shownDay = today(); UI.calDay = null; UI.food = null; render(true); } const away = Date.now() - hid; hrAt = 0; if (S.loc.db) { if (linked()) sync(); else { renew().then(gone => { if (!gone && away > 60e3) maybeAsk(); }); return; } } if (away > 60e3) maybeAsk(); });
 for (const t of ['pointerdown', 'keydown', 'scroll']) addEventListener(t, () => { lastAct = Date.now(); }, { passive: true });
 // Cada 40 s trae lo del otro dispositivo; si el permiso ha caducado, lo renueva cuando no estás tocando nada
-setInterval(() => { if (document.hidden || !S.loc.db) return; if (ready()) { if (!syncing) sync(); } else if (Date.now() - lastAct > 20e3) renew(); else if (SYNC.st !== 'auth') setSt('auth'); }, 40e3);
-addEventListener('online', () => { if (S.loc.db && ready()) sync(); });
+setInterval(() => { if (document.hidden || !S.loc.db) return; if (linked()) { if (!syncing && (!direct() || Object.keys(S.dirty).length || Date.now() - SYNC.at > 115e3)) sync(); } else if (Date.now() - lastAct > 20e3) renew(); else if (SYNC.st !== 'auth') setSt('auth'); }, 40e3);
+addEventListener('online', () => { if (S.loc.db && linked()) sync(); });
 // Dos pestañas abiertas a la vez no se pisan
-addEventListener('storage', e => { if (e.key !== LS_KEY || !e.newValue || DEMO) return; try { const o = JSON.parse(e.newValue); mergeState(o); if (!S.loc.db && o.loc && o.loc.db) S.loc.db = o.loc.db; render(true); } catch (x) {} });
+addEventListener('storage', e => { if (e.key !== LS_KEY || !e.newValue || DEMO) return; try { const o = JSON.parse(e.newValue); mergeState(o); if (!S.loc.db && o.loc && o.loc.db) S.loc.db = o.loc.db; if (o.loc && o.loc.key && o.loc.keyDb === S.loc.db) Object.assign(S.loc, { key: o.loc.key, keyDb: o.loc.keyDb }); render(true); } catch (x) {} });
 async function boot() {
   // Una sola vez: si ya habías tocado tus frases, la antigua en español pasa a inglés
 
@@ -2051,7 +2080,8 @@ async function boot() {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (db && db !== S.loc.db) { openSheet(`<h2>¿Conectar este dispositivo con tu hoja?</h2><p>Verás aquí lo mismo que en el otro. Hazlo solo si el enlace es tuyo.</p>${btn('dbYes', 'Sí, es mía', 'pri wide', `data-db="${db}"`)}${btn('closeSheet', 'No', 'wide')}`, 'small'); return; }
   if (got === 'in' && S.loc.want === 'create' && !S.loc.db) { S.loc.want = ''; UI.tab = 'ajustes'; UI.set = 'google'; SYNC.st = 'busy'; SYNC.msg = 'Creando tus hojas, tarda unos segundos…'; render(); try { await createDb(); await sync(); await createStats(); SYNC.msg = ''; toast('Listo: tus dos hojas están en tu Google Drive'); } catch (e) { SYNC.st = 'err'; SYNC.msg = errTxt(e); } render(); return; }
-  if (S.loc.db) { if (ready()) sync(); else if (got !== 'err') { if (await renew()) return; } else setSt('auth'); }
+  if (got === 'in' && S.loc.want === 'stats') { S.loc.want = ''; UI.tab = 'ajustes'; UI.set = 'google'; render(); sync().then(pushStats).then(() => { toast('Hoja de estadísticas al día'); render(true); }).catch(e => toast(errTxt(e))); return; }
+  if (S.loc.db) { if (linked()) sync(); else if (got !== 'err') { if (await renew()) return; } else setSt('auth'); }
   setTimeout(maybeAsk, 500);
 }
 A.dbYes = e => { S.loc.db = e.dataset.db; S.loc.push = false; markAll(); persist(true); closeSheet(); signIn(false); };
