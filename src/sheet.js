@@ -107,7 +107,7 @@ function statsFormulas() {
   return out;
 }
 const KNEE = { g: 'Bien', a: 'Regular', r: 'Mal' }, WD = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-function dayLabel(d) { const p = planOf(S.d, C, d), x = day(d), g = isGym(p.ses); if (p.before) return ''; if (!g) return p.ses === 'rec' ? (x.went ? 'Recup. ✓' : 'Recup.') : ''; if (skipOf(x)) return SKIP[skipOf(x)]; return SES[p.ses].n + (x.went ? ' ✓' : x.recovered ? ' ↺' :  d < today() ? ' ✗' : ''); }
+function dayLabel(d) { const p = planOf(S.d, C, d), x = day(d), g = isGym(p.ses); if (p.before) return ''; const sk = skipOf(x), n = g ? SES[p.ses].n : p.ses === 'rec' ? 'Recup.' : ''; if (sk) return (n ? n + ' · ' : '') + SKIP[sk]; if (!g) return n && x.went ? n + ' ✓' : n || SKIP[illOf(x)] || ''; return SES[p.ses].n + (x.went ? ' ✓' : x.recovered ? ' ↺' :  d < today() ? ' ✗' : ''); }
 const footLabel = d => { const p = planOf(S.d, C, d); return p.match ? 'Partido' + (p.match.r ? ' · ' + p.match.r : '') : p.foot ? 'Fútbol' : ''; };
 // Valores de todas las pestañas a partir de lo apuntado
 function statsValues() {
@@ -116,7 +116,7 @@ function statsValues() {
   const comida = [], log = [], agua = [], pulso = [];
   for (let d = C.start; d <= end; d = addD(d, 1)) {
     const p = planOf(S.d, C, d), x = day(d), f = foodSum(d), g = isGym(p.ses), h = x.hr || ((x.acts || []).find(a => (a.hr || {}).avg) || {}).hr || {}, past = d <= T, kc = kcalOf(S.d, C, d);
-    dias.push([serial(d), WD[(dow(d) + 6) % 7], p.ses === 'rest' ? '' : SES[p.ses].n, !past || !g ? (x.went ? '✓' : '') : x.went ? '✓' : x.recovered ? 'Con reto' : skipOf(x) ? SKIP[skipOf(x)] : d < T ? '✗' : '', dayLabel(d), footLabel(d), KNEE[x.knee] || '', x.water ? x.water / 1000 : '', x.crea ? '✓' : '', f.k || '', past ? kc.mid : '', f.p || '', h.avg || '', h.max || '', h.kcal || '', h.min || '', num(x.kg) || '']);
+    dias.push([serial(d), WD[(dow(d) + 6) % 7], p.ses === 'rest' ? '' : SES[p.ses].n, !past || !g ? (x.went ? '✓' : SKIP[illOf(x)] || '') : x.went ? '✓' : x.recovered ? 'Con reto' : skipOf(x) ? SKIP[skipOf(x)] : d < T ? '✗' : '', dayLabel(d), footLabel(d), KNEE[x.knee] || '', x.water ? x.water / 1000 : '', x.crea ? '✓' : '', f.k || '', past ? kc.mid : '', f.p || '', h.avg || '', h.max || '', h.kcal || '', h.min || '', num(x.kg) || '']);
     if (!past) continue;
     if (diffD(d, T) < 28) agua.push([serial(d), (x.water || 0) / 1000, waterGoal(S.d, C, d) / 1000]);
     if (h.avg || h.max) pulso.push([serial(d), h.avg || '', h.max || '']);
@@ -138,7 +138,7 @@ function statsValues() {
   block('Cálculos', 1, 19, [['Día', 'Agua', 'Objetivo'], ...agua], 3, 29); block('Cálculos', 1, 23, [['Día', 'Media', 'Máxima'], ...pulso.slice(-60)], 3, 61);
   // Resumen
   const m0 = monday(T), wk = [0, 1, 2, 3, 4, 5, 6].map(i => addD(m0, i)), cw = W[W.length - 1] || { torso: 0, leg: 0, plan: 0 }, tot = W.reduce((s, w) => s + w.torso + w.leg, 0);
-  let due = 0, went = 0; for (let d = C.start; d < T; d = addD(d, 1)) if (isGym(planOf(S.d, C, d).ses) && !day(d).skip) { due++; if (day(d).went || day(d).recovered) went++; } if (day(T).went && isGym(planOf(S.d, C, T).ses)) { due++; went++; }
+  let due = 0, went = 0; for (let d = C.start; d < T; d = addD(d, 1)) if (isGym(planOf(S.d, C, d).ses) && !skipOf(day(d))) { due++; if (day(d).went || day(d).recovered) went++; } if (day(T).went && isGym(planOf(S.d, C, T).ses)) { due++; went++; }
   const l7 = [0, 1, 2, 3, 4, 5, 6].map(i => addD(T, -i)), wa = avg(l7.map(d => day(d).water || 0).filter(Boolean)), pa = avg(l7.map(d => foodSum(d)).filter(f => f.k > 800).map(f => f.p)), kn = Object.keys(S.d).filter(d => S.d[d].knee && d <= T).sort().pop();
   put("'Resumen'!B2", [['PUSH ON THROUGH']]); put("'Resumen'!J2", [['Actualizado ' + dOf(T).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })]]);
   const tiles = [['Racha', st.n, 'mejor: ' + st.best], ['Esta semana', `${cw.torso + cw.leg}/${cw.plan}`, 'sesiones'], ['Asistencia', due ? Math.round(went / due * 100) + '%' : '–', plural(tot, 'sesión', 'sesiones')], ['Agua', wa ? fL(wa) + ' L' : '–', 'media 7 días'], ['Proteína', pa ? Math.round(pa) + ' g' : '–', 'media 7 días'], ['Rodilla', kn ? KNEE[S.d[kn].knee] : '–', kn ? dOf(kn).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '']];

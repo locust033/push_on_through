@@ -54,9 +54,9 @@ function lcaEnd(w, full) { if (w.tot > 10) { const L = day(w.d).lca || {}, o = L
 const lcaDone = (d, rt) => (day(d).lca || {})[rt], lcaName = rt => rt === 'ems' ? 'EMS' : LR[rt].n;
 // Qué toca hoy. Los días de pierna ya hay bastante; con la rodilla regular, nada de saltos
 function lcaToday(d) {
-  const p = planOf(S.d, C, d), x = day(d), k = kneeState(d), s = skipOf(x), g = SES[p.ses].k;
+  const p = planOf(S.d, C, d), x = day(d), k = kneeState(d), s = illOf(x), g = SES[p.ses].k;
   if (k === 'r' || s === 'lesion') return { t: 'Hoy, parar', p: 'Con hinchazón o dolor, nada de esto hasta que te vea tu fisio.' };
-  if (s === 'enferma' || x.soft) return { t: 'Hoy, descansar', p: 'Cuando te encuentres bien, sigues.' };
+  if (s === 'enferma' || x.soft) return { t: 'Hoy, descansar', p: 'Si son solo mocos, vale el bloque suave. Con fiebre, no.' };
   if (p.foot || p.match) return k === 'g' ? { rt: 'salto', p: 'Antes del fútbol' } : { rt: 'cad', p: 'Hoy sin saltos' };
   if (g === 'leg') return { t: 'Hoy ya toca pierna', p: 'Con la sesión del gimnasio basta.' };
   return g === 'torso' ? { rt: 'quad', p: 'Después del torso' } : { rt: 'cad', p: 'Hoy, suave' };

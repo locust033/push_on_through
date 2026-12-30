@@ -169,6 +169,7 @@ const STRETCH = {
   pec: { n: 'Pecho', a: 'stpec', one: 1, s: 30, cue: 'Brazo atrás en la pared y gira el cuerpo al otro lado' },
   dor: { n: 'Espalda', a: 'stlat', s: 40, cue: 'Manos apoyadas, cadera atrás y pecho hacia el suelo' },
 };
+// Días en los que el gemelo va dos veces: pierna, fútbol, la víspera y el día después
 const STR_FOR = { leg: ['gem', 'sol', 'isq', 'cua', 'glu'], torso: ['gem', 'sol', 'pec', 'dor'], rec: ['gem', 'sol', 'isq', 'glu'], rest: ['gem', 'sol', 'isq', 'glu'], gem: ['gem', 'sol'] };
 const CHALLENGES = { leg: ['bici', 'plancha', 'mov'], torso: ['brazos', 'plancha', 'bici'], rec: ['bici', 'mov', 'plancha'] };
 const CHAL = { bici: ['Bici suave', '10 min a ritmo de charla'], plancha: ['Plancha', '3 × 40 s'], brazos: ['Brazos extra', '2 series de curl y 2 de tríceps'], mov: ['Movilidad', '8 min de cadera y tobillo'] };
@@ -223,9 +224,10 @@ const dow = s => dOf(s).getDay();
 const monday = s => addD(s, -((dow(s) + 6) % 7));
 const diffD = (a, b) => Math.round((dOf(b) - dOf(a)) / 864e5);
 const CFG0 = { start: PLAN_START, week: { 1: 'legA', 2: 'pushA', 3: 'rest', 4: 'legB', 5: 'rest', 6: 'pullB', 0: 'rec' }, foot: [2, 3, 5], shifts: [], goal: 'volumen', setAdj: 0, restAdj: 0, water: null, waterPlus: null, kLo: null, kHi: null,
-  rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30', post: true } };
+  crea0: '', creaOff: false, rem: { on: true, creaAt: '08:30', creaRep: true, gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30', post: true } };
 // Motivo de no ir ('rodilla' es el nombre antiguo de 'lesion')
-const skipOf = x => !x || x.went ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '';
+// illOf: lo apuntado ese día, aunque se entrene o no tocara nada. skipOf: solo si por eso no se ha ido
+const illOf = x => !x ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '', skipOf = x => !x || x.went ? '' : illOf(x);
 const SKIP = { enferma: 'Enfermedad', lesion: 'Lesión' };
 // Qué toca un día. D = datos guardados por día
 function planOf(D, cfg, date) {
@@ -242,8 +244,8 @@ const actMin = x => ((x || {}).acts || []).reduce((t, a) => t + (a.b ? (a.b - a.
 const loadOf = (D, cfg, date) => { const p = planOf(D, cfg, date), s = skipOf(D[date]), act = actMin(D[date]); return s ? { p, s, act, gym: false, foot: false, match: false } : { p, s, act, gym: isGym(p.ses), foot: p.foot, match: !!p.match }; };
 const waterBase = cfg => cfg.water ?? styleOf(cfg).water;
 // Agua: base, más un extra si entrenas y otro si es doble sesión. Con una enfermedad también conviene beber más.
-function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0) + (l.act >= 20 ? 1 : 0); return waterBase(cfg) + (n || l.s === 'enferma' ? cfg.waterPlus ?? styleOf(cfg).plus : 0) + (n > 1 ? 300 : 0); }
-const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol', l.act >= 20 && 'otra actividad'].filter(Boolean); return l.s === 'enferma' ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ').replace(/ y (?=.* y )/, ', ') : 'Día sin entreno'; };
+function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0) + (l.act >= 20 ? 1 : 0); return waterBase(cfg) + (n || illOf(D[date]) === 'enferma' ? cfg.waterPlus ?? styleOf(cfg).plus : 0) + (n > 1 ? 300 : 0); }
+const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol', l.act >= 20 && 'otra actividad'].filter(Boolean); return illOf(D[date]) === 'enferma' && !t.length ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ').replace(/ y (?=.* y )/, ', ') : 'Día sin entreno'; };
 const kBase = (cfg, keep) => { const k = STYLES[keep ? 'equilibrado' : styleId(cfg)].k; return [cfg.kLo ?? k[0], cfg.kHi ?? k[1]]; };
 // Las raciones de las ideas se ajustan al objetivo: más o menos pan, arroz, pasta, patata, aceite…
 const PER_G = { avena: [3.7, .13], pan: [2.6, .09], arroz: [3.5, .07], pasta: [3.5, .12], patata: [.75, .02], lentejas: [3.4, .24], aceite: [9, 0], nueces: [6.5, .15] };
@@ -322,4 +324,4 @@ function packHr(L) { const B = {}, o = {}; for (const q of L) { const h = Math.f
 const pairsHr = t => String(t || '').split(' ').map(q => /^(\d+):(\d+)$/.exec(q)).filter(Boolean).map(m => [+m[1], +m[2]]);
 function joinHr(a, b) { const o = {}; for (const [s, v] of [...pairsHr(a), ...pairsHr(b)]) o[s] = v; return 'p ' + Object.keys(o).map(Number).sort((x, y) => x - y).map(s => `${s}:${o[s]}`).join(' '); }
 const unpackHr = rows => rows.flatMap(r => { const m = /^h:(\d{4}-\d\d-\d\d)T(\d\d)$/.exec(r[0] || ''); return m ? pairsHr(r[1]).map(([s, v]) => ({ d: m[1], s: +m[2] * 3600 + s, v })) : []; });
-if (typeof module !== 'undefined') module.exports = { EX, RX, STYLES, styleId, styleOf, rx, restFor, startKg, minsOf, portion, waterBase, MENU, SES, skipOf, weekShift, planOf, isGym, waterGoal, kcalOf, streakOf, habitStreak, weekOf, weekNo, dayExercises, CFG0, addD, dow, isoD, monday, diffD };
+if (typeof module !== 'undefined') module.exports = { EX, RX, STYLES, styleId, styleOf, rx, restFor, startKg, minsOf, portion, waterBase, MENU, SES, illOf, skipOf, weekShift, planOf, isGym, waterGoal, kcalOf, streakOf, habitStreak, weekOf, weekNo, dayExercises, CFG0, addD, dow, isoD, monday, diffD };

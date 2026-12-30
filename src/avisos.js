@@ -67,11 +67,12 @@ function due(D, saved, now, sent) {
   const cfg = { ...CFG0, ...saved, rem: { ...CFG0.rem, ...(saved.rem || {}) } }, r = cfg.rem, out = [], d = now.date, x = D[d] || {}; if (!r.on) return out;
   const day = Math.floor(Date.parse(d) / 864e5), put = (key, m, v = {}) => { if (sent.has(key)) return; const f = s => s.replace(/\{(\w+)\}/g, (_, k) => v[k]); out.push({ key, title: f(m[0]), body: f(m[1]) }); }, pick = (k, n = 0) => MSG[k][(day + n) % MSG[k].length];
   const win = (t, len = 90) => t != null && now.min >= t && now.min < t + len, p = planOf(D, cfg, d), gym = isGym(p.ses), st = streakOf(D, cfg, d), go = gym && !x.went && !x.skip;
-  if (win(hm(r.crea)) && !x.crea) put(`crea:${d}`, pick('crea'));
-  if (win(hm(r.crea)) && p.match) put(`match:${d}`, pick('match'));
+  // La creatina insiste hasta que se marca en la app: a la media hora, a la hora… y como muy tarde a las 22:30
+  const cr = hm(r.creaAt); if (cfg.crea0 && !cfg.creaOff && d >= cfg.crea0 && !x.crea && cr != null) { const i = (r.creaRep === false ? [0] : [0, 30, 60, 120, 210, 330, 450, 570, 690, 780]).filter(o => now.min >= cr + o).length - 1, at = cr + [0, 30, 60, 120, 210, 330, 450, 570, 690, 780][i]; if (i >= 0 && now.min < at + 90 && now.min <= 1350) put(`crea:${d}:${i}`, i ? MSG.crea2[(day + i) % MSG.crea2.length] : pick('crea')); }
+  if (win(cr) && p.match) put(`match:${d}`, pick('match'));
   if (win(hm(r.gym)) && go) put(`gym:${d}`, pick('gym'), { s: SES[p.ses].n });
   if (win(hm(r.streak)) && go && st.n > 1) put(`streak:${d}`, pick('streak'), { n: st.n });
-  if (win(hm(r.crea), 120) && st.lost.includes(addD(d, -1))) put(`lost:${d}`, pick('lost'), { n: st.prev });
+  if (win(cr, 120) && st.lost.includes(addD(d, -1))) put(`lost:${d}`, pick('lost'), { n: st.prev });
   // Después de entrenar: si se olvida terminar, o si falta el pulso porque no se ha abierto la app del reloj
   if (r.post !== false && now.ms && now.min < 1410) {
     const M = 6e4, H = 36e5, end = Math.max(x.last || 0, (x.str || {}).at || 0), miss = (b, h) => b && !(h || {}).avg && now.ms > b + 10 * M && now.ms < b + 5 * H && (now.pulse || 0) < b;
@@ -134,7 +135,7 @@ function run(book, http, util, cache, lock) {
   let bad = '';
   const push = (s, a) => {
     if (dead.has(s.row)) return false;
-    const q = request(s.sub, { title: a.title, body: a.body, url: APP, tag: a.key.split(':')[0] }, keys, ms, rnd);
+    const q = request(s.sub, { title: a.title, body: a.body, url: APP + (a.key.startsWith('crea') ? '?crea' : ''), tag: a.key.split(':')[0] }, keys, ms, rnd);
     const c = http.fetch(s.sub.endpoint, { method: 'post', contentType: 'application/octet-stream', headers: q.headers, payload: util.newBlob(q.body.map(b => b > 127 ? b - 256 : b)).getBytes(), muteHttpExceptions: true }).getResponseCode();
     if (c === 404 || c === 410) dead.add(s.row); else if (c >= 300) bad = String(c); return c >= 200 && c < 300;
   };

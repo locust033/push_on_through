@@ -28,7 +28,7 @@ function analog(left, total) {
 }
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s); };
 // En el iPhone, la franja de la hora toma el color de fondo de la página o del elemento fijo que esté arriba: se pintan los dos
-function tint(col) { for (const e of [document.documentElement, document.body]) e.style.background = col || ''; if (T.el) T.el.style.backgroundColor = col || ''; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = col || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); }
+function tint(col) { for (const e of [document.documentElement, document.body, document.getElementById('edge')]) if (e) e.style.backgroundColor = col || ''; if (T.el) T.el.style.backgroundColor = col || ''; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = col || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); }
 const greyed = h => { const c = rgb(h), g = (.2126 * c.red + .7152 * c.green + .0722 * c.blue) * 255 * .72 * .65 + 26 * .35, x = Math.round(g).toString(16).padStart(2, '0'); return '#' + x + x + x; };
 const T = { el: null, last: -1, col: '', game: null, opt: false, phr: 0, raf: 0 };
 let AC = null, wake = null;
@@ -104,13 +104,17 @@ function endTimer(rang) {
     if (t.kind === 'swap') return startWork({ ...w, side: 2 });
     if (rang && w.side === 1) return startTimer(8, { kind: 'swap', next: `${EX[w.id].n}, el otro lado`, done: w });
   }
-  if (w && w.went && rang) { finishTimed(w); if (late < 60 && UI.ses && UI.ses.d === w.d && UI.open && curEx().i && curEx().i.id === w.id) { render(); return afterSet(); } }
+  if (w && w.went && rang) { finishTimed(w); if (late < 60 && UI.ses && UI.ses.d === w.d && UI.open && curEx().i && curEx().i.id === w.id) { render(); return allSets() || afterSet(); } }
   render(); if (rang && t.kind === 'rest' && late < 60) toast('¡A por la siguiente!');
 }
 // ----- Estirar: una cadena de temporizadores, con 6 s para colocarse entre uno y otro -----
 const strSec = (id, len = C.strLen) => { const s = STRETCH[id].s; return len === 'c' ? (s > 40 ? 30 : 20) : len === 'l' ? (s > 40 ? 60 : 40) : s; };
 const strIds = (d, set) => (STR_FOR[set || SES[planOf(S.d, C, d).ses].k] || STR_FOR.rest);
 const strOn = ids => ids.filter(k => !C.strOff.includes(k));
+const footOn = d => { const p = planOf(S.d, C, d); return (p.foot || !!p.match) && !illOf(day(d)); };
+const calfWhy = d => footOn(d) ? 'Hoy hay fútbol' : SES[planOf(S.d, C, d).ses].k === 'leg' && !skipOf(day(d)) ? 'Hoy toca pierna' : footOn(addD(d, 1)) ? 'Mañana hay fútbol' : footOn(addD(d, -1)) ? 'Ayer hubo fútbol' : '';
+// Gemelo y sóleo van dos veces, alternando, si hay motivo
+const strQ = (d, ids) => { const c = ids.filter(k => k === 'gem' || k === 'sol'); return C.calf2 && calfWhy(d) ? [...c, ...ids] : ids; };
 const strMin = ids => Math.max(1, Math.round(ids.reduce((s, k) => s + (strSec(k) + 6) * (STRETCH[k].one ? 2 : 1), 0) / 60));
 const strLab = q => STRETCH[q.id].n + (q.side ? (q.side === 1 ? ', lado izquierdo' : ', lado derecho') : '');
 function startStretch(d, ids, back) { const stq = ids.flatMap(id => STRETCH[id].one ? [{ id, side: 1 }, { id, side: 2 }] : [{ id }]); if (stq.length) strStep({ stq, k: 0, d, back, tot: 0 }, 'stswap'); }

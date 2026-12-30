@@ -171,6 +171,7 @@ const STRETCH = {
   pec: { n: 'Pecho', a: 'stpec', one: 1, s: 30, cue: 'Brazo atrás en la pared y gira el cuerpo al otro lado' },
   dor: { n: 'Espalda', a: 'stlat', s: 40, cue: 'Manos apoyadas, cadera atrás y pecho hacia el suelo' },
 };
+// Días en los que el gemelo va dos veces: pierna, fútbol, la víspera y el día después
 const STR_FOR = { leg: ['gem', 'sol', 'isq', 'cua', 'glu'], torso: ['gem', 'sol', 'pec', 'dor'], rec: ['gem', 'sol', 'isq', 'glu'], rest: ['gem', 'sol', 'isq', 'glu'], gem: ['gem', 'sol'] };
 const CHALLENGES = { leg: ['bici', 'plancha', 'mov'], torso: ['brazos', 'plancha', 'bici'], rec: ['bici', 'mov', 'plancha'] };
 const CHAL = { bici: ['Bici suave', '10 min a ritmo de charla'], plancha: ['Plancha', '3 × 40 s'], brazos: ['Brazos extra', '2 series de curl y 2 de tríceps'], mov: ['Movilidad', '8 min de cadera y tobillo'] };
@@ -225,9 +226,10 @@ const dow = s => dOf(s).getDay();
 const monday = s => addD(s, -((dow(s) + 6) % 7));
 const diffD = (a, b) => Math.round((dOf(b) - dOf(a)) / 864e5);
 const CFG0 = { start: PLAN_START, week: { 1: 'legA', 2: 'pushA', 3: 'rest', 4: 'legB', 5: 'rest', 6: 'pullB', 0: 'rec' }, foot: [2, 3, 5], shifts: [], goal: 'volumen', setAdj: 0, restAdj: 0, water: null, waterPlus: null, kLo: null, kHi: null,
-  rem: { on: true, crea: '09:00', gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30', post: true } };
+  crea0: '', creaOff: false, rem: { on: true, creaAt: '08:30', creaRep: true, gym: '17:30', wOn: true, wFrom: '10:00', wTo: '21:00', wEvery: 2, streak: '20:30', post: true } };
 // Motivo de no ir ('rodilla' es el nombre antiguo de 'lesion')
-const skipOf = x => !x || x.went ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '';
+// illOf: lo apuntado ese día, aunque se entrene o no tocara nada. skipOf: solo si por eso no se ha ido
+const illOf = x => !x ? '' : x.skip === 'rodilla' ? 'lesion' : x.skip || '', skipOf = x => !x || x.went ? '' : illOf(x);
 const SKIP = { enferma: 'Enfermedad', lesion: 'Lesión' };
 // Qué toca un día. D = datos guardados por día
 function planOf(D, cfg, date) {
@@ -244,8 +246,8 @@ const actMin = x => ((x || {}).acts || []).reduce((t, a) => t + (a.b ? (a.b - a.
 const loadOf = (D, cfg, date) => { const p = planOf(D, cfg, date), s = skipOf(D[date]), act = actMin(D[date]); return s ? { p, s, act, gym: false, foot: false, match: false } : { p, s, act, gym: isGym(p.ses), foot: p.foot, match: !!p.match }; };
 const waterBase = cfg => cfg.water ?? styleOf(cfg).water;
 // Agua: base, más un extra si entrenas y otro si es doble sesión. Con una enfermedad también conviene beber más.
-function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0) + (l.act >= 20 ? 1 : 0); return waterBase(cfg) + (n || l.s === 'enferma' ? cfg.waterPlus ?? styleOf(cfg).plus : 0) + (n > 1 ? 300 : 0); }
-const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol', l.act >= 20 && 'otra actividad'].filter(Boolean); return l.s === 'enferma' ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ').replace(/ y (?=.* y )/, ', ') : 'Día sin entreno'; };
+function waterGoal(D, cfg, date) { const l = loadOf(D, cfg, date), n = (l.gym ? 1 : 0) + (l.foot || l.match ? 1 : 0) + (l.act >= 20 ? 1 : 0); return waterBase(cfg) + (n || illOf(D[date]) === 'enferma' ? cfg.waterPlus ?? styleOf(cfg).plus : 0) + (n > 1 ? 300 : 0); }
+const waterWhy = (D, cfg, date) => { const l = loadOf(D, cfg, date), t = [l.gym && 'gimnasio', l.match ? 'partido' : l.foot && 'fútbol', l.act >= 20 && 'otra actividad'].filter(Boolean); return illOf(D[date]) === 'enferma' && !t.length ? 'Algo más de lo normal, para recuperarte' : t.length ? 'Cuenta con ' + t.join(' y ').replace(/ y (?=.* y )/, ', ') : 'Día sin entreno'; };
 const kBase = (cfg, keep) => { const k = STYLES[keep ? 'equilibrado' : styleId(cfg)].k; return [cfg.kLo ?? k[0], cfg.kHi ?? k[1]]; };
 // Las raciones de las ideas se ajustan al objetivo: más o menos pan, arroz, pasta, patata, aceite…
 const PER_G = { avena: [3.7, .13], pan: [2.6, .09], arroz: [3.5, .07], pasta: [3.5, .12], patata: [.75, .02], lentejas: [3.4, .24], aceite: [9, 0], nueces: [6.5, .15] };
@@ -326,7 +328,8 @@ function joinHr(a, b) { const o = {}; for (const [s, v] of [...pairsHr(a), ...pa
 const unpackHr = rows => rows.flatMap(r => { const m = /^h:(\d{4}-\d\d-\d\d)T(\d\d)$/.exec(r[0] || ''); return m ? pairsHr(r[1]).map(([s, v]) => ({ d: m[1], s: +m[2] * 3600 + s, v })) : []; });
 // Textos de los avisos. Se elige uno distinto cada día.
 const MSG = {
-  crea: [['Creatina, que se te pasa', 'De 3 a 5 g y a seguir con el día.'], ['Buenos días, fuerza', 'Tómate la creatina con el desayuno.'], ['Tu yo de febrero te lo agradece', 'Creatina y un vaso de agua.'], ['Un cacito y listo', 'Hoy también cuenta: creatina.']],
+  crea: [['Hora de la creatina', 'De 3 a 5 g. Luego, márcala en la app.'], ['Buenos días, fuerza', 'Tómate la creatina con el desayuno.'], ['Tu yo de febrero te lo agradece', 'Creatina y un vaso de agua.'], ['Un cacito y listo', 'Hoy también cuenta: creatina.']],
+  crea2: [['Aún falta la creatina', 'Tómala y márcala en la app. Si no, vuelvo.'], ['Sigo aquí', 'Creatina, y un toque en la app para que me calle.'], ['Tu racha de creatina espera', 'Un cacito, márcalo y listo.'], ['¿La creatina?', 'De 3 a 5 g. Entra y márcala.']],
   water: [['Tu botella te echa de menos', 'Llevas {l} L de {g}. Un trago y seguimos.'], ['Glu, glu', 'Vas por {l} L. Te vendría bien un vaso.'], ['Pausa para beber', '{l} de {g} L. Ve a por un vasito.'], ['Hasta las plantas beben más', 'Llevas {l} L. Venga, un trago.'], ['Tus músculos tienen sed', 'Vas por {l} L de {g}.']],
   gym: [['Hoy toca {s}', 'La pesa ya está calentando. ¿Vienes?'], ['{s} te espera', 'Aunque sea la versión corta, hoy suma.'], ['¿{s} a qué hora?', 'Prepara la bolsa y la botella.']],
   streak: [['Tu racha de {n} está en peligro', 'Aún te da tiempo. ¿O movemos la sesión de día?'], ['{n} seguidas y contando', 'No la dejes caer hoy: entra y decide.']],
@@ -406,11 +409,12 @@ function due(D, saved, now, sent) {
   const cfg = { ...CFG0, ...saved, rem: { ...CFG0.rem, ...(saved.rem || {}) } }, r = cfg.rem, out = [], d = now.date, x = D[d] || {}; if (!r.on) return out;
   const day = Math.floor(Date.parse(d) / 864e5), put = (key, m, v = {}) => { if (sent.has(key)) return; const f = s => s.replace(/\{(\w+)\}/g, (_, k) => v[k]); out.push({ key, title: f(m[0]), body: f(m[1]) }); }, pick = (k, n = 0) => MSG[k][(day + n) % MSG[k].length];
   const win = (t, len = 90) => t != null && now.min >= t && now.min < t + len, p = planOf(D, cfg, d), gym = isGym(p.ses), st = streakOf(D, cfg, d), go = gym && !x.went && !x.skip;
-  if (win(hm(r.crea)) && !x.crea) put(`crea:${d}`, pick('crea'));
-  if (win(hm(r.crea)) && p.match) put(`match:${d}`, pick('match'));
+  // La creatina insiste hasta que se marca en la app: a la media hora, a la hora… y como muy tarde a las 22:30
+  const cr = hm(r.creaAt); if (cfg.crea0 && !cfg.creaOff && d >= cfg.crea0 && !x.crea && cr != null) { const i = (r.creaRep === false ? [0] : [0, 30, 60, 120, 210, 330, 450, 570, 690, 780]).filter(o => now.min >= cr + o).length - 1, at = cr + [0, 30, 60, 120, 210, 330, 450, 570, 690, 780][i]; if (i >= 0 && now.min < at + 90 && now.min <= 1350) put(`crea:${d}:${i}`, i ? MSG.crea2[(day + i) % MSG.crea2.length] : pick('crea')); }
+  if (win(cr) && p.match) put(`match:${d}`, pick('match'));
   if (win(hm(r.gym)) && go) put(`gym:${d}`, pick('gym'), { s: SES[p.ses].n });
   if (win(hm(r.streak)) && go && st.n > 1) put(`streak:${d}`, pick('streak'), { n: st.n });
-  if (win(hm(r.crea), 120) && st.lost.includes(addD(d, -1))) put(`lost:${d}`, pick('lost'), { n: st.prev });
+  if (win(cr, 120) && st.lost.includes(addD(d, -1))) put(`lost:${d}`, pick('lost'), { n: st.prev });
   // Después de entrenar: si se olvida terminar, o si falta el pulso porque no se ha abierto la app del reloj
   if (r.post !== false && now.ms && now.min < 1410) {
     const M = 6e4, H = 36e5, end = Math.max(x.last || 0, (x.str || {}).at || 0), miss = (b, h) => b && !(h || {}).avg && now.ms > b + 10 * M && now.ms < b + 5 * H && (now.pulse || 0) < b;
@@ -473,7 +477,7 @@ function run(book, http, util, cache, lock) {
   let bad = '';
   const push = (s, a) => {
     if (dead.has(s.row)) return false;
-    const q = request(s.sub, { title: a.title, body: a.body, url: APP, tag: a.key.split(':')[0] }, keys, ms, rnd);
+    const q = request(s.sub, { title: a.title, body: a.body, url: APP + (a.key.startsWith('crea') ? '?crea' : ''), tag: a.key.split(':')[0] }, keys, ms, rnd);
     const c = http.fetch(s.sub.endpoint, { method: 'post', contentType: 'application/octet-stream', headers: q.headers, payload: util.newBlob(q.body.map(b => b > 127 ? b - 256 : b)).getBytes(), muteHttpExceptions: true }).getResponseCode();
     if (c === 404 || c === 410) dead.add(s.row); else if (c >= 300) bad = String(c); return c >= 200 && c < 300;
   };

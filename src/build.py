@@ -26,7 +26,7 @@ html = f'''<!DOCTYPE html>
 </style>
 </head>
 <body>
-<div id="app"></div><div id="sheet"></div><div id="toast" role="status" aria-live="polite"></div>
+<div id="app"></div><div id="sheet"></div><div id="toast" role="status" aria-live="polite"></div><div id="edge" aria-hidden="true"></div>
 <script>
 {js}
 </script>
