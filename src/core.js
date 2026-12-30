@@ -124,7 +124,7 @@ function captureRedirect() {
   const h = location.hash.slice(1); if (!/access_token=|error=/.test(h)) return '';
   const p = new URLSearchParams(h), st = ls.get(STATE_KEY) || {}; ls.del(STATE_KEY); history.replaceState(null, '', location.pathname + location.search);
   if (!st.s || p.get('state') !== st.s) return '';
-  if (p.get('access_token')) { AUTH.token = p.get('access_token'); AUTH.exp = Date.now() + (+p.get('expires_in') || 3600) * 1000; AUTH.ever = true; ls.set(AUTH_KEY, AUTH); ls.del(SILENT_FAIL); return 'in'; }
+  if (p.get('access_token')) { AUTH.token = p.get('access_token'); AUTH.exp = Date.now() + (+p.get('expires_in') || 3600) * 1000; AUTH.ever = true; ls.set(AUTH_KEY, AUTH); ls.del(SILENT_FAIL); S.loc.pairAt = 0; return 'in'; }
   if (st.silent) { ls.set(SILENT_FAIL, Date.now()); return ''; }
   SYNC.msg = 'Google no ha dado acceso (' + p.get('error') + ').'; return 'err';
 }
@@ -148,11 +148,12 @@ async function renew() {
   signIn(true); return true;
 }
 // ----- Conexión fija: con la hoja publicada como aplicación web, la app habla con ella con su clave y no hay que volver a entrar en Google -----
-const direct = () => !!(S.loc.key && S.loc.keyDb === S.loc.db && C.hrUrl) && Date.now() - (S.loc.dirBad || 0) > 5 * 6e4, linked = () => ready() || direct();
+const paired = () => !!(S.loc.key && S.loc.keyDb === S.loc.db && C.hrUrl), direct = () => paired() && Date.now() - (S.loc.dirBad || 0) > 5 * 6e4, linked = () => ready() || direct();
 // Sin sincronizar desde hace rato: hasta entonces no se molesta con avisos, porque todo está guardado en el dispositivo
 const stale = () => Date.now() - (S.loc.at || 0) > 12 * 36e5;
 async function dcall(o, key = S.loc.key) {
-  let t = ''; for (let i = 0; ; i++) { try { t = await (await fetch(C.hrUrl, { method: 'POST', credentials: 'omit', body: JSON.stringify({ k: key, ...o }), signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined })).text(); break; } catch (e) { if (!await netOk()) throw { code: 'net' }; if (i) throw { code: 'dir', why: 'red' }; } }
+  const body = JSON.stringify({ k: key, ...o }); // al cerrar la app, keepalive deja que lo último termine de subir
+  let t = ''; for (let i = 0; ; i++) { try { t = await (await fetch(C.hrUrl, { method: 'POST', credentials: 'omit', body, keepalive: document.hidden && body.length < 6e4, signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined })).text(); break; } catch (e) { if (!await netOk()) throw { code: 'net' }; if (i) throw { code: 'dir', why: 'red' }; } }
   let r = null; try { r = JSON.parse(t); } catch (e) {} if (r && r.ok) return r; throw { code: 'dir', why: (r && r.e) || 'script' };
 }
 const TABS_A1 = { DATOS: 'DATOS!A1:B6000', AVISOS: 'AVISOS!A1:C500', PULSO: 'PULSO!A1:B400' };
@@ -197,12 +198,16 @@ function mergeState(o) {
   for (const k in o.tt || {}) { const [d, id] = k.split('|'); if ((S.tt[k] || 0) < o.tt[k]) { (S.tests[d] = S.tests[d] || {})[id] = ((o.tests || {})[d] || {})[id]; S.tt[k] = o.tt[k]; } }
   refreshC();
 }
+// Cada dispositivo deja en la hoja cuándo estuvo al día por última vez, para ver de un vistazo cuál falta
+const devName = () => { const a = navigator.userAgent; return /iphone/i.test(a) ? 'iPhone' : /ipad/i.test(a) || /macintosh/i.test(a) && navigator.maxTouchPoints > 1 ? 'iPad' : /android/i.test(a) ? 'Android' : 'Ordenador'; };
+function devTouch() { if (!S.loc.did) S.loc.did = Math.random().toString(36).slice(2, 8); const k = 'dv_' + S.loc.did, o = S.cfg[k], N = Date.now(); if (o && N - o.at < 20 * 6e4 && !Object.keys(S.dirty).some(q => q !== 'cfg')) return; S.cfg[k] = { n: devName(), at: N }; S.ct[k] = N; S.dirty.cfg = 1; }
+const devices = () => Object.keys(S.cfg).filter(k => /^dv_/.test(k) && S.cfg[k] && Date.now() - S.cfg[k].at < 30 * 864e5).map(k => ({ ...S.cfg[k], me: k === 'dv_' + S.loc.did })).sort((a, b) => b.at - a.at).slice(0, 6);
 let syncing = false, again = false, syncT = null;
 function queueSync(ms = 2500) { if (!S.loc.db || DEMO) return; if (SYNC.st === 'ok') SYNC.st = 'wait'; clearTimeout(syncT); syncT = setTimeout(() => sync(), ms); }
 async function sync() {
   if (!S.loc.db || DEMO) return; if (syncing) { again = true; return; }
   if (!linked()) { SYNC.st = 'auth'; paintSync(); return; }
-  syncing = true; SYNC.st = 'busy'; paintSync(); let changed = false; const sent = { ...S.dirty };
+  syncing = true; SYNC.st = 'busy'; paintSync(); devTouch(); let changed = false; const sent = { ...S.dirty };
   try {
     const dir = direct(), rowOf = k => [k, JSON.stringify(k === 'cfg' ? { v: S.cfg, t: S.ct } : k === 'tests' ? { v: flatTests(), t: S.tt } : { v: S.d[k.slice(2)] || {}, t: S.t[k.slice(2)] || {} })];
     const rows = await readTab('DATOS', dir && Object.keys(S.dirty).length ? { w: Object.keys(S.dirty).map(rowOf) } : {}), at = {};
