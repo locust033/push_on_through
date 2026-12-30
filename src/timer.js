@@ -111,7 +111,7 @@ function endTimer(rang) {
 const strSec = (id, len = C.strLen) => { const s = STRETCH[id].s; return len === 'c' ? (s > 40 ? 30 : 20) : len === 'l' ? (s > 40 ? 60 : 40) : s; };
 const strIds = (d, set) => (STR_FOR[set || SES[planOf(S.d, C, d).ses].k] || STR_FOR.rest);
 const strOn = ids => ids.filter(k => !C.strOff.includes(k));
-const footOn = d => { const p = planOf(S.d, C, d); return (p.foot || !!p.match) && !illOf(day(d)); };
+const footOn = d => { const p = planOf(S.d, C, d); return (p.foot || !!p.match) && !illOf(day(d)) && !(d === today() && kneeState(d) === 'r'); };
 const calfWhy = d => footOn(d) ? 'Hoy hay fútbol' : SES[planOf(S.d, C, d).ses].k === 'leg' && !skipOf(day(d)) ? 'Hoy toca pierna' : footOn(addD(d, 1)) ? 'Mañana hay fútbol' : footOn(addD(d, -1)) ? 'Ayer hubo fútbol' : '';
 // Gemelo y sóleo van dos veces, alternando, si hay motivo
 const strQ = (d, ids) => { const c = ids.filter(k => k === 'gem' || k === 'sol'); return C.calf2 && calfWhy(d) ? [...c, ...ids] : ids; };
@@ -123,7 +123,7 @@ function strNext(t, rang, late) {
   const w = { ...t.done }; if (t.kind === 'stretch') w.tot += Math.max(0, Math.min(t.total, rang ? t.total : t.total - (t.pause != null ? t.pause : Math.max(0, (t.end - Date.now()) / 1000))));
   if (rang && late > 90) return strEnd(w); if (t.kind === 'stswap') return strStep(w, 'stretch'); w.k++; return w.k < w.stq.length ? strStep(w, 'stswap') : strEnd(w, 1);
 }
-function strEnd(w, full) { if (w.tot > 10) setDay(w.d, 'str', { s: Math.round(((day(w.d).str || {}).s || 0) + w.tot), at: Date.now() }); render(); if (w.tot > 10) toast(full ? 'Estiramientos hechos' : 'Apuntado lo que has estirado'); if (w.back) A.endSes({ dataset: { d: w.d } }); }
+function strEnd(w, full) { if (w.tot > 10) okFree(w.d, 'str'), setDay(w.d, 'str', { s: Math.round(((day(w.d).str || {}).s || 0) + w.tot), at: Date.now() }); render(); if (w.tot > 10) toast(full ? 'Estiramientos hechos' : 'Apuntado lo que has estirado'); if (w.back) A.endSes({ dataset: { d: w.d } }); }
 // Se acaba el descanso en mitad de una partida: todo se congela en gris y toca volver
 const BACK = ['Back to work', 'Time to lift', 'Break’s over'];
 function freeze(t) {

@@ -50,7 +50,7 @@ function lcaStep(w, kind) { const q = w.stq[w.k], n = w.stq[w.k + 1]; startTimer
 // Suma lo que se ha hecho de este paso. Solo cuentan las series, no los ratos de colocarse
 function lcaAdd(t, rang) { const w = { ...t.done }; if (t.kind !== 'lca') return w; const s = Math.max(0, Math.min(t.total, rang ? t.total : t.total - (t.pause != null ? t.pause : Math.max(0, (t.end - Date.now()) / 1000)))); w.tot += s; if (s > 4) w.n++; return w; }
 function lcaNext(t, rang, late) { const w = lcaAdd(t, rang); if (rang && late > 90) return lcaEnd(w); if (t.kind === 'stswap') return lcaStep(w, 'lca'); w.k++; return w.k < w.stq.length ? lcaStep(w, 'stswap') : lcaEnd(w, 1); }
-function lcaEnd(w, full) { if (w.tot > 10) { const L = day(w.d).lca || {}, o = L[w.lca] || {}; setDay(w.d, 'lca', { ...L, [w.lca]: { s: Math.round((o.s || 0) + w.tot), n: (o.n || 0) + w.n, at: Date.now() } }); } render(); if (w.tot > 10) toast(full ? 'Hecho. Queda apuntado' : 'Apuntado lo que has hecho'); }
+function lcaEnd(w, full) { if (w.tot > 10) { okFree(w.d, 'lca'); const L = day(w.d).lca || {}, o = L[w.lca] || {}; setDay(w.d, 'lca', { ...L, [w.lca]: { s: Math.round((o.s || 0) + w.tot), n: (o.n || 0) + w.n, at: Date.now() } }); } render(); if (w.tot > 10) toast(full ? 'Hecho. Queda apuntado' : 'Apuntado lo que has hecho'); }
 const lcaDone = (d, rt) => (day(d).lca || {})[rt], lcaName = rt => rt === 'ems' ? 'EMS' : LR[rt].n;
 // Qué toca hoy. Los días de pierna ya hay bastante; con la rodilla regular, nada de saltos
 function lcaToday(d) {
@@ -61,8 +61,6 @@ function lcaToday(d) {
   if (g === 'leg') return { t: 'Hoy ya toca pierna', p: 'Con la sesión del gimnasio basta.' };
   return g === 'torso' ? { rt: 'quad', p: 'Después del torso' } : { rt: 'cad', p: 'Hoy, suave' };
 }
-// En Hoy: la entrada al apartado, con lo del día
-function lcaCard(d) { const q = lcaToday(d), f = q.rt && lcaDone(d, q.rt); return `<section class="card row lxc"><span class="th">${figureSvg(q.rt ? LR[q.rt].a : 'ltke', thumbT(q.rt ? LR[q.rt].a : 'ltke'))}</span><div><b>LCA: ${q.rt ? LR[q.rt].n.toLowerCase() : q.t.toLowerCase()}</b><p>${f ? `Hecho, ${dur(f.s * 1e3)}` : q.rt ? `${q.p}, ${lcaMin(q.rt)} min` : q.p}</p></div>${btn('lcaOpen', 'Abrir', 'sm')}</section>`; }
 // Lo mejor de cada pierna en los tests, y el peso máximo estimado, para ver qué falta
 function lcaGoals() {
   const ds = Object.keys(S.tests).sort(), last = id => { const t = TESTS.find(q => q.id === id), d = ds.filter(z => testRes(t, S.tests[z][id]).done).pop(); return d ? { v: S.tests[d][id], r: testRes(t, S.tests[d][id]) } : null; };

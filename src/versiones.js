@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.23', '2026-12-30', ['Hoy es nueva: llena la pantalla y va en orden. Toca el círculo para dar algo por hecho', 'Arriba, la barra de agua. La gota abre las cantidades, y puedes escribir la tuya', 'Creatina y rodilla, juntas. En la rodilla marcas que está bien o lo que notes', 'El agua, siempre en litros', 'El + apunta otra actividad y lleva a los ejercicios de LCA y a estirar', 'El resumen del pulso está al tocar la sesión hecha, y la comida, en su pestaña']],
   ['0.22', '2026-12-30', ['Enfermedad y lesión se pueden marcar cualquier día, también de descanso y aunque entrenes', 'En el calendario, debajo de la mascarilla sale lo que tocaba', 'Creatina: aviso a las 8:30 que insiste hasta que la marcas, racha y punto en el calendario', 'Al acabar las series salen los estiramientos. Con pierna o fútbol cerca, gemelo dos veces', 'La parte de arriba ya no debería verse borrosa en el iPhone']],
   ['0.21', '2026-12-29', ['Conexión fija con tu hoja: se entra con Google una vez por dispositivo y no caduca', 'El aviso de sincronizar solo sale si llevas medio día sin subir nada']],
   ['0.20', '2026-12-29', ['Apartado LCA: tres bloques cortos con guía, lo que falta para volver a jugar y cómo usar el EMS', 'El agua, con dos decimales']],
