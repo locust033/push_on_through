@@ -23,8 +23,8 @@ const EX = {
   dbpress: { n: 'Press de hombro con mancuernas', a: 'dbpress', g: 'Hombro', s: 3, r: [8, 8], d: 120, tp: [3, 0, 1], inc: 1, cue: ['Espalda apoyada y abdomen firme', 'Codos algo por delante'], alt: ['ohp', 'latraise'], yt: 'press de hombro mancuernas sentado' },
   pulldown: { n: 'Jalón al pecho', a: 'pulldown', g: 'Espalda', s: 3, r: [10, 10], d: 90, tp: [3, 1, 1], inc: 2.5, cue: ['Baja los hombros primero', 'Barra a la clavícula'], alt: ['pullup', 'cablerow', 'dbrow'], yt: 'jalón al pecho técnica' },
   latraise: { n: 'Elevaciones laterales', a: 'latraise', g: 'Hombro', s: 3, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, ss: 'B', cue: ['Sube hasta la altura del hombro', 'Sin balanceo'], alt: ['facepull', 'dbpress'], yt: 'elevaciones laterales técnica' },
-  ezcurl: { n: 'Curl de bíceps con barra Z', a: 'ezcurl', g: 'Bíceps', s: 3, r: [8, 10], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos quietos', 'No eches la espalda atrás'], alt: ['hammer', 'inclcurl'], yt: 'curl barra z técnica' },
-  ohtri: { n: 'Tríceps en polea por encima de la cabeza', a: 'ohtri', g: 'Tríceps', s: 3, r: [10, 12], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos apuntando al frente', 'Estira del todo'], alt: ['pushdown', 'skull'], yt: 'extensión de tríceps en polea sobre la cabeza' },
+  ezcurl: { n: 'Curl de bíceps con barra Z', a: 'ezcurl', g: 'Bíceps', s: 3, r: [8, 10], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos quietos', 'No eches la espalda atrás'], alt: ['hammer', 'inclcurl', 'h_curl'], yt: 'curl barra z técnica' },
+  ohtri: { n: 'Tríceps en polea por encima de la cabeza', a: 'ohtri', g: 'Tríceps', s: 3, r: [10, 12], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos apuntando al frente', 'Estira del todo'], alt: ['pushdown', 'skull', 'h_tri'], yt: 'extensión de tríceps en polea sobre la cabeza' },
 
   rdl: { n: 'Peso muerto rumano', a: 'rdl', g: 'Isquios', s: 4, r: [6, 8], d: 150, tp: [3, 1, 1], inc: 2.5, cue: ['Cadera atrás', 'Espalda neutra', 'Barra rozando las piernas'], alt: ['legcurl', 'hipthrust'], yt: 'peso muerto rumano técnica' },
   bulgarian: { n: 'Sentadilla búlgara', a: 'bulgarian', g: 'Cuádriceps', s: 3, r: [8, 8], d: 90, tp: [3, 1, 1], one: 1, inc: 2, cue: ['Peso en el pie de delante', 'Deja que la rodilla se adelante, sin levantar el talón', 'Si molesta el tendón, inclina algo el tronco'], alt: ['legpress1', 'stepup'], yt: 'sentadilla búlgara técnica' },
@@ -41,12 +41,12 @@ const EX = {
   incline: { n: 'Press inclinado con mancuernas', a: 'incline', g: 'Pecho', s: 3, r: [8, 10], d: 120, tp: [3, 1, 1], inc: 1, cue: ['Banco a unos 30°', 'Escápulas juntas'], alt: ['dbbench', 'pushup'], yt: 'press inclinado mancuernas técnica' },
   cablerow: { n: 'Remo en polea baja', a: 'cablerow', g: 'Espalda', s: 3, r: [10, 10], d: 90, tp: [3, 1, 1], inc: 2.5, cue: ['Tronco quieto', 'Aprieta las escápulas'], alt: ['csrow', 'dbrow'], yt: 'remo en polea baja técnica' },
   facepull: { n: 'Pájaros o face pull', a: 'facepull', g: 'Hombro', s: 3, r: [15, 15], d: 60, tp: [2, 1, 1], inc: 1, ss: 'B', cue: ['Lleva las manos a las orejas', 'Codos altos'], alt: ['latraise', 'h_apart'], yt: 'face pull técnica' },
-  inclcurl: { n: 'Curl inclinado', a: 'inclcurl', g: 'Bíceps', s: 3, r: [10, 10], d: 75, tp: [3, 1, 1], inc: 1, ss: 'A', cue: ['Brazos colgando atrás', 'Codos quietos'], alt: ['ezcurl', 'hammer'], yt: 'curl inclinado mancuernas' },
-  skull: { n: 'Press francés con mancuernas', a: 'skull', g: 'Tríceps', s: 3, r: [10, 10], d: 75, tp: [3, 0, 1], inc: 1, ss: 'A', cue: ['Baja hacia la frente', 'Codos cerrados'], alt: ['pushdown', 'ohtri'], yt: 'press francés con mancuernas técnica' },
+  inclcurl: { n: 'Curl inclinado', a: 'inclcurl', g: 'Bíceps', s: 3, r: [10, 10], d: 75, tp: [3, 1, 1], inc: 1, ss: 'A', cue: ['Brazos colgando atrás', 'Codos quietos'], alt: ['ezcurl', 'hammer', 'h_curl'], yt: 'curl inclinado mancuernas' },
+  skull: { n: 'Press francés con mancuernas', a: 'skull', g: 'Tríceps', s: 3, r: [10, 10], d: 75, tp: [3, 0, 1], inc: 1, ss: 'A', cue: ['Baja hacia la frente', 'Codos cerrados'], alt: ['pushdown', 'ohtri', 'h_close'], yt: 'press francés con mancuernas técnica' },
   cablefly: { n: 'Aperturas en polea', a: 'cablefly', g: 'Pecho', s: 3, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, ss: 'B', cue: ['Poleas arriba y un paso adelante', 'Codos algo doblados, siempre igual', 'Junta las manos delante del ombligo'], alt: ['dbbench', 'pushup', 'h_fly'], yt: 'aperturas en polea alta técnica' },
   ohp: { n: 'Press militar de pie', a: 'ohp', g: 'Hombro', s: 3, r: [6, 8], d: 120, tp: [3, 0, 1], inc: 1, cue: ['Glúteo y abdomen firmes', 'La barra sube pegada a la cara', 'Sin echar la espalda atrás'], alt: ['dbpress'], yt: 'press militar de pie técnica' },
-  hammer: { n: 'Curl martillo', a: 'hammer', g: 'Bíceps', s: 2, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Pulgares arriba', 'Sin balanceo'], alt: ['ezcurl', 'inclcurl'], yt: 'curl martillo técnica' },
-  pushdown: { n: 'Tríceps en polea', a: 'pushdown', g: 'Tríceps', s: 2, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos pegados al cuerpo', 'Estira del todo'], alt: ['ohtri', 'skull'], yt: 'tríceps en polea técnica' },
+  hammer: { n: 'Curl martillo', a: 'hammer', g: 'Bíceps', s: 2, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Pulgares arriba', 'Sin balanceo'], alt: ['ezcurl', 'inclcurl', 'h_ham'], yt: 'curl martillo técnica' },
+  pushdown: { n: 'Tríceps en polea', a: 'pushdown', g: 'Tríceps', s: 2, r: [12, 15], d: 60, tp: [3, 1, 1], inc: 1, cue: ['Codos pegados al cuerpo', 'Estira del todo'], alt: ['ohtri', 'skull', 'h_close'], yt: 'tríceps en polea técnica' },
   pallof: { n: 'Press Pallof', a: 'pallof', g: 'Core', s: 2, r: [10, 10], d: 45, tp: [1, 1, 1], one: 1, inc: 1, cue: ['La polea queda a tu lado', 'No dejes que te gire'], alt: ['sideplank'], yt: 'press pallof técnica' },
 
   // En casa: h = se puede hacer sin gimnasio, band = goma larga con la que empezar (0 la más suave)
@@ -91,10 +91,10 @@ const EX = {
 // Sesiones. 'J' = bloque de saltos de la semana · old: ya no se usa, pero sigue en los días de antes · less: lo que se pasa al lunes cuando hay full body
 const SES = {
   legA: { n: 'Pierna A', k: 'leg', sub: 'Cuádriceps y saltos', ex: ['J', 'squat', 'legpress1', 'legext', 'legcurl', 'calf1', 'sideplank'], min: 75 },
-  push: { n: 'Push', k: 'torso', sub: 'Pecho, hombro y tríceps', ex: ['dbbench', 'incline', 'dbpress', 'cablefly', 'latraise', 'ohtri', 'pushdown', 'backwalk'], less: 'dbbench', min: 80 },
+  push: { n: 'Push', k: 'torso', sub: 'Pecho, hombro y tríceps', ex: ['dbbench', 'incline', 'dbpress', 'cablefly', 'latraise', 'ohtri', 'skull', 'pushdown', 'backwalk'], less: 'dbbench', min: 80 },
   pushA: { n: 'Torso A', old: 1, k: 'torso', sub: 'Pecho, hombro y brazos', ex: ['dbbench', 'csrow', 'dbpress', 'pulldown', 'latraise', 'ezcurl', 'ohtri', 'backwalk'], min: 80 },
   legB: { n: 'Pierna B', k: 'leg', sub: 'Isquios, glúteo y saltos', ex: ['J', 'rdl', 'bulgarian', 'stepdown', 'hipthrust', 'nordic', 'copen', 'chair1'], min: 80 },
-  pull: { n: 'Pull', k: 'torso', sub: 'Espalda y bíceps', ex: ['pullup', 'csrow', 'pulldown', 'cablerow', 'latraise', 'facepull', 'ezcurl', 'hammer', 'pallof', 'stairs'], less: 'csrow', min: 85 },
+  pull: { n: 'Pull', k: 'torso', sub: 'Espalda y bíceps', ex: ['pullup', 'csrow', 'pulldown', 'cablerow', 'latraise', 'facepull', 'ezcurl', 'inclcurl', 'hammer', 'pallof', 'stairs'], less: 'csrow', min: 85 },
   full: { n: 'Full body', k: 'leg', sub: 'Pierna, pecho y espalda', ex: ['J', 'squat', 'legext', 'dbbench', 'dbrow', 'calf1', 'sideplank'], min: 80 },
   pullB: { n: 'Torso B', old: 1, k: 'torso', sub: 'Espalda, hombro y brazos', ex: ['pullup', 'incline', 'cablerow', 'latraise', 'facepull', 'inclcurl', 'skull', 'hammer', 'pushdown', 'pallof', 'stairs'], min: 85 },
   rec: { n: 'Recuperación', k: 'rec', sub: 'Bici, movilidad y equilibrio', ex: ['bike', 'mobhip', 'mobankle', 'bal1'], min: 30 },
@@ -102,7 +102,7 @@ const SES = {
 };
 const WARM = { leg: ['Bici 5 min', '10 sentadillas sin peso', '10 puentes de glúteo a una pierna', '30 s de equilibrio moviendo la cabeza a los lados', '30 s más, arriba y abajo'], torso: ['Bici o remo 5 min', '10 círculos de hombro por lado', '12 remos con goma', '2 series suaves del primer ejercicio'], rec: [] };
 // En casa, cada ejercicio por uno que trabaja lo mismo. Mismas series, más repeticiones y cerca del límite
-const HOME = { squat: 'h_squat', legpress1: 'h_bulg', legext: 'wallsit', legcurl: 'slidecurl', calf1: 'h_calf', sideplank: 'sideplank', dbbench: 'pushup', cablefly: 'h_fly', ohp: 'h_ohp', dbrow: 'h_row', csrow: 'h_row', dbpress: 'h_ohp', pulldown: 'h_pulld', latraise: 'h_lat', ezcurl: 'h_curl', ohtri: 'h_tri', backwalk: 'h_bike', rdl: 'h_rdl', bulgarian: 'h_bulg', stepdown: 'stepdown', hipthrust: 'bridge1', nordic: 'slidecurl', copen: 'copen', chair1: 'chair1', pullup: 'h_pulld', incline: 'h_press', cablerow: 'h_row', facepull: 'h_apart', inclcurl: 'h_curl', skull: 'h_tri', hammer: 'h_ham', pushdown: 'h_close', pallof: 'h_plank', stairs: 'h_stairs' };
+const HOME = { squat: 'h_squat', legpress1: 'h_bulg', legext: 'wallsit', legcurl: 'slidecurl', calf1: 'h_calf', sideplank: 'sideplank', dbbench: 'pushup', cablefly: 'h_fly', ohp: 'h_ohp', dbrow: 'h_row', csrow: 'h_row', dbpress: 'h_ohp', pulldown: 'h_pulld', latraise: 'h_lat', ezcurl: 'h_curl', ohtri: 'h_tri', backwalk: 'h_bike', rdl: 'h_rdl', bulgarian: 'h_bulg', stepdown: 'stepdown', hipthrust: 'bridge1', nordic: 'slidecurl', copen: 'copen', chair1: 'chair1', pullup: 'h_pulld', incline: 'h_press', cablerow: 'h_row', facepull: 'h_apart', inclcurl: 'h_ham', skull: 'h_close', hammer: 'h_ham', pushdown: 'h_close', pallof: 'h_plank', stairs: 'h_stairs' };
 const canHome = id => /^(h_|j_)/.test(id) || ['pushup', 'wallsit', 'slidecurl', 'sideplank', 'copen', 'chair1', 'stepdown', 'bridge1', 'nordic', 'bike', 'mobhip', 'mobankle', 'bal1'].includes(id);
 const WARM_H = { leg: ['Bici 5 min', '10 sentadillas sin peso', '15 pasos laterales por lado con la goma corta', '10 puentes de glúteo a una pierna', '30 s de equilibrio moviendo la cabeza'], torso: ['Bici 5 min', '10 círculos de hombro por lado', '15 aperturas con la goma más suave', '5 flexiones con las rodillas apoyadas'], rec: [] };
 // Gomas largas, de menos a más. Los kilos, según Decathlon, son estirándolas al doble
@@ -315,7 +315,7 @@ function dayExercises(D, cfg, date, ses, noJumps) {
     if (w.no === 1) s = Math.min(s, e.s);
     if (S0.k !== 'rec') { if (w.half) s = Math.max(1, Math.ceil(s / 2)); else if (w.cut || testDay) s = Math.max(1, s - 1); if (x.soft && !w.half) s = Math.max(1, Math.ceil(s / 2)); }
     // En casa, dos ejercicios de máquina pueden acabar en el mismo con goma: se juntan en uno
-    const twin = x.home && out.find(o => o.id === rid); if (twin) { twin.s = Math.min(5, twin.s + s); continue; }
+    const twin = x.home && out.find(o => o.id === rid); if (twin) { twin.s = Math.min(6, twin.s + s); continue; }
     out.push({ id: rid, base: id, s, r: q.r, d: q.d });
   }
   if (x.order) { const ix = i => { const k = x.order.indexOf(i.base || i.id); return k < 0 ? 99 : k; }; out.sort((a, b) => ix(a) - ix(b)); }

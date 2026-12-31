@@ -1,6 +1,7 @@
 // ===== VERSIONES =====
 // La primera es la actual. Cada cambio que se note sube el segundo número. La v1.0 la decide quien usa la app, no quien la programa.
 const VERSIONS = [
+  ['0.27', '2026-12-31', ['Bíceps y tríceps vuelven a 10 series por semana, con el curl inclinado y el press francés']],
   ['0.26', '2026-12-31', ['Torso A y Torso B ahora son Push y Pull. Las dos piernas siguen igual', 'Aperturas en polea, nuevas en Push', 'Cada ejercicio te dice si toca una repetición más o subir peso', 'Desde febrero, el lunes es Full body. Se cambia en Ajustes, Semana tipo']],
   ['0.25', '2026-12-30', ['Si un dispositivo está sin conectar, lo dice claro, y ya no pone Guardado', 'En Ajustes, Google Sheets: cuándo se puso al día cada dispositivo']],
   ['0.24', '2026-12-30', ['En los días de enfermedad o lesión, el dibujo ya no pisa los botones']],
