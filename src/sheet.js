@@ -155,7 +155,7 @@ function statsValues() {
   put("'Rodilla'!R13:R24", TESTS.map(t => [t.thr ? (t.ge ? t.thr - 1 : t.thr) : '']));
   put("'Comida'!B2", [['Comida']]); put("'Comida'!B22:F22", [['Fecha', 'kcal', 'Orientativo', 'Proteína', 'Agua (L)']]); put("'Comida'!H22:L22", [['Fecha', 'Momento', 'Qué', 'kcal', 'Prot.']]); block('Comida', 23, 2, comida.slice(-30), 5, 370); block('Comida', 23, 8, log.reverse(), 5, 370);
   const w = weekOf(C, T); put("'Plan'!B2", [['Plan · ' + styleOf(C).n]]);
-  [['legA', 5, 2], ['pushA', 5, 7], ['legB', 18, 2], ['pullB', 18, 7]].forEach(([s, r, c]) => { const dn = [1, 2, 3, 4, 5, 6, 0].find(i => C.week[i] === s); const L = dayExercises({}, C, T, s).list; block('Plan', r, c, [[SES[s].n + (dn != null ? ' · ' + ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][dn] : ''), 'Series', 'Reps', 'Descanso'], ...L.map(i => [EX[i.id].n, i.s, (i.r[0] === i.r[1] ? i.r[0] : i.r[0] + '–' + i.r[1]) + uOf(i.id), i.d ? i.d + ' s' : ''])], 4, 12); });
+  [[hasFull(C, T) ? 'full' : 'legA', 5, 2], ['push', 5, 7], ['legB', 18, 2], ['pull', 18, 7]].forEach(([s, r, c]) => { const dn = [1, 2, 3, 4, 5, 6, 0].find(i => weekSes(C, T, i) === s); const L = dayExercises({}, C, T, s).list; block('Plan', r, c, [[SES[s].n + (dn != null ? ' · ' + ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][dn] : ''), 'Series', 'Reps', 'Descanso'], ...L.map(i => [EX[i.id].n, i.s, (i.r[0] === i.r[1] ? i.r[0] : i.r[0] + '–' + i.r[1]) + uOf(i.id), i.d ? i.d + ' s' : ''])], 4, 12); });
   return out;
 }
 let statT = null, statBusy = false;
