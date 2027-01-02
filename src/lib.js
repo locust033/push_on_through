@@ -9,7 +9,8 @@ const libIt = q => q[0] === 'e' ? EX[q.slice(1)] : q[0] === 'l' ? LX[q.slice(1)]
 function libIn(q) {
   const k = q.slice(1), out = []; if (q[0] === 's') return ['Estirar']; if (q[0] === 'l') return k === 'ems' ? ['LCA'] : Object.values(LR).filter(R => R.ex.includes(k) && lxOn(k)).map(R => `LCA: ${R.n.toLowerCase()}`);
   const d = today(), ks = [...new Set([0, 1, 2, 3, 4, 5, 6].map(n => weekSes(C, d, n)))].filter(s => s !== 'rest'), has = h => ks.filter(s => dayExercises(h ? { [d]: { home: 1 } } : {}, C, d, s).list.some(i => i.id === k)).map(s => SES[s].n), a = has(0), b = a.length ? [] : has(1);
-  if (a.length) out.push(a.join(', ')); if (b.length) out.push(`${b.join(', ')}, en casa`); for (const c in CIRC) if (CIRC[c].ex.includes(k)) out.push(`Circuito: ${CIRC[c].n.toLowerCase()}`); return out;
+  if (a.length) out.push(a.join(', ')); if (b.length) out.push(`${b.join(', ')}, en casa`); for (const c in CIRC) if (CIRC[c].ex.includes(k)) out.push(`Circuito: ${CIRC[c].n.toLowerCase()}`);
+  if (!out.length && k.startsWith('j_')) out.push(`Saltos: ${jWeeks(k)}`); if (!out.length && C.full && d < C.full && SES.full.ex.includes(k)) out.push(`Full body, desde el ${sdm(C.full)}`); return out;
 }
 const METS = [
   ['Método 3-7', () => 'Con un peso que harías unas 12 veces: 3, 4, 5, 6 y 7 repeticiones, con 15 s entre medias. Descansas 2:30 y repites. En 12 semanas, el bíceps creció un 9,6 % frente al 5,5 % de hacer 8 series de 6. Es un solo estudio.', () => { const on = Object.keys(C.m37 || {}).filter(k => is37(C, k)); return on.length ? `Puesto en: ${on.map(k => EX[k].n).join(', ')}` : 'Sin poner. Se activa dentro de un ejercicio de bíceps, tríceps, hombro o pecho'; }, [['Estudio', 'https://pubmed.ncbi.nlm.nih.gov/30756168/'], ['Tu vídeo', REEL(M37.v)]]],

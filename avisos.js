@@ -145,6 +145,7 @@ const WEEKS = [
   { rir: '3', t: 'Llegar con energía', half: 1, j: [['j_vert', 2, 4], ['j_hop', 2, 3]], foot: 'Si pasas los tests, debut de 20 a 30 min' },
 ];
 const WEEK_KEEP = { rir: '1–2', t: 'Mantener y sumar', j: [['j_hop'], ['j_turn']], foot: 'Entreno normal' };
+const jWeeks = k => { const n = WEEKS.map((w, i) => w.j.some(q => q[0] === k) ? i + 1 : 0).filter(Boolean), t = n.length ? `semana${n[1] ? 's' : ''} ${n.join(' y ')}` : ''; return [t, WEEK_KEEP.j.some(q => q[0] === k) ? 'al acabar el plan' : ''].filter(Boolean).join(n[1] ? ', y ' : ' y '); }; // cuándo toca cada salto
 // Días que cambian respecto a la semana tipo
 const PLAN_FIX = { '2027-02-04': 'rec' };
 
