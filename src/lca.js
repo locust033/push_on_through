@@ -33,25 +33,29 @@ const LR = {
   cad: { n: 'Cadera, isquios y sóleo', when: 'Días sin gimnasio', sub: 'Suave. Se puede hacer en casa.', ex: ['sol', 'tib', 'bri', 'hipf', 'lat', 'rot'], a: 'llat' },
 };
 const REEL = v => `https://www.instagram.com/reel/${v}/`;
-const lxOn = k => C.lcaOff[k] == null ? !LX[k].off : !C.lcaOff[k], lxRep = k => LX[k].t || animDur(ANIM[LX[k].a]), lxSec = k => LX[k].h || Math.round(LX[k].r * lxRep(k));
-const lxDose = (k, n = C.lcaS) => `${n} × ${LX[k].h ? LX[k].h + ' s' : LX[k].r}${LX[k].one ? ' por pierna' : ''}`;
+// Un ejercicio de bloque (LX) o uno del compendio puesto en un circuito
+const lx = k => LX[k] || { n: EX[k].n, a: EX[k].a, r: EX[k].c || 12, one: EX[k].one, d: 15, cue: EX[k].cue, g: EX[k].g, v: EX[k].v || [], yt: EX[k].yt, gom: EX[k].band != null ? BANDS[EX[k].band].c : '' };
+const lxOn = k => C.lcaOff[k] == null ? !lx(k).off : !C.lcaOff[k], lxRep = k => lx(k).t || animDur(ANIM[lx(k).a]), lxSec = k => lx(k).h || Math.round(lx(k).r * lxRep(k));
+const lxDose = (k, n = C.lcaS) => `${n} × ${lx(k).h ? lx(k).h + ' s' : lx(k).r}${lx(k).one ? ' por pierna' : ''}`;
 // La cadena: cada paso es una serie de un ejercicio, con lo que hay que esperar antes (pre). Primero la pierna a vigilar
 function lcaQ(rt) {
   if (rt === 'ems') return [{ x: 'ems', j: 1, js: 1, pre: 10, sec: C.emsMin * 60 }];
-  const out = [], sd = C.leg === 'd' ? [2, 1] : [1, 2]; for (const k of LR[rt].ex.filter(lxOn)) for (let j = 1; j <= C.lcaS; j++) (LX[k].one ? sd : [0]).forEach((side, i) => out.push({ x: k, side, j, js: C.lcaS, sec: lxSec(k), pre: i ? 8 : j > 1 ? LX[k].d : out.length ? 20 : 10 }));
+  const out = [], sd = C.leg === 'd' ? [2, 1] : [1, 2];
+  if (CIRC[rt]) { for (let j = 1; j <= C.circS; j++) CIRC[rt].ex.forEach((k, n) => (lx(k).one ? sd : [0]).forEach((side, i) => out.push({ x: k, side, j, js: C.circS, c: 1, sec: lxSec(k), pre: i ? 6 : n ? 12 : j > 1 ? 60 : 10 }))); return out; }
+  for (const k of LR[rt].ex.filter(lxOn)) for (let j = 1; j <= C.lcaS; j++) (LX[k].one ? sd : [0]).forEach((side, i) => out.push({ x: k, side, j, js: C.lcaS, sec: lxSec(k), pre: i ? 8 : j > 1 ? LX[k].d : out.length ? 20 : 10 }));
   return out;
 }
 const lcaMin = rt => Math.max(1, Math.round(lcaQ(rt).reduce((s, q) => s + q.sec + q.pre, 0) / 60));
-const lxSide = q => q.side ? (q.side === 1 ? 'pierna izquierda' : 'pierna derecha') : '', lxLab = q => LX[q.x].n + (q.side ? ', ' + lxSide(q) : '');
+const lxSide = q => q.side ? (q.side === 1 ? 'pierna izquierda' : 'pierna derecha') : '', lxLab = q => lx(q.x).n + (q.side ? ', ' + lxSide(q) : '');
 // «7 de 15 repeticiones»: la figura marca el ritmo y se cuenta con ella
-function lxCount(q, el) { const e = LX[q.x], n = el == null ? 0 : Math.min(e.r, Math.floor(Math.max(0, el) / lxRep(q.x)) + 1), a = e.h ? 'Aguanta' : n ? `${n} de ${e.r}` : `${e.r} repeticiones`; return a + (q.side ? ', ' + lxSide(q) : ''); }
+function lxCount(q, el) { const e = lx(q.x), n = el == null ? 0 : Math.min(e.r, Math.floor(Math.max(0, el) / lxRep(q.x)) + 1), a = e.h ? 'Aguanta' : n ? `${n} de ${e.r}` : `${e.r} repeticiones`; return a + (q.side ? ', ' + lxSide(q) : ''); }
 function lcaStart(d, rt) { const stq = lcaQ(rt); if (stq.length) lcaStep({ stq, k: 0, d, lca: rt, tot: 0, n: 0 }, 'stswap'); }
 function lcaStep(w, kind) { const q = w.stq[w.k], n = w.stq[w.k + 1]; startTimer(kind === 'stswap' ? q.pre : q.sec, { kind, done: w, next: kind === 'stswap' ? '' : n ? lxLab(n) : 'Listo' }); }
 // Suma lo que se ha hecho de este paso. Solo cuentan las series, no los ratos de colocarse
 function lcaAdd(t, rang) { const w = { ...t.done }; if (t.kind !== 'lca') return w; const s = Math.max(0, Math.min(t.total, rang ? t.total : t.total - (t.pause != null ? t.pause : Math.max(0, (t.end - Date.now()) / 1000)))); w.tot += s; if (s > 4) w.n++; return w; }
 function lcaNext(t, rang, late) { const w = lcaAdd(t, rang); if (rang && late > 90) return lcaEnd(w); if (t.kind === 'stswap') return lcaStep(w, 'lca'); w.k++; return w.k < w.stq.length ? lcaStep(w, 'stswap') : lcaEnd(w, 1); }
 function lcaEnd(w, full) { if (w.tot > 10) { okFree(w.d, 'lca'); const L = day(w.d).lca || {}, o = L[w.lca] || {}; setDay(w.d, 'lca', { ...L, [w.lca]: { s: Math.round((o.s || 0) + w.tot), n: (o.n || 0) + w.n, at: Date.now() } }); } render(); if (w.tot > 10) toast(full ? 'Hecho. Queda apuntado' : 'Apuntado lo que has hecho'); }
-const lcaDone = (d, rt) => (day(d).lca || {})[rt], lcaName = rt => rt === 'ems' ? 'EMS' : LR[rt].n;
+const lcaDone = (d, rt) => (day(d).lca || {})[rt], lcaName = rt => rt === 'ems' ? 'EMS' : (LR[rt] || CIRC[rt] || { n: 'Circuito' }).n;
 // Qué toca hoy. Los días de pierna ya hay bastante; con la rodilla regular, nada de saltos
 function lcaToday(d) {
   const p = planOf(S.d, C, d), x = day(d), k = kneeState(d), s = illOf(x), g = SES[p.ses].k;

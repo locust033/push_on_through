@@ -27,12 +27,20 @@ const plural = (n, a, b) => `${f0(n)} ${n === 1 ? a : b}`;
 const foodSum = d => (day(d).food || []).reduce((s, x) => ({ k: s.k + (+x.k || 0), p: s.p + (+x.p || 0) }), { k: 0, p: 0 });
 const e1rm = (kg, reps) => kg && reps ? kg * (1 + Math.min(reps, 12) / 30) : null;
 const setsOf = (d, id) => ((day(d).log || {})[id] || []).filter(x => x && x.ok);
+const nSets = a => a.reduce((s, x) => s + (x.m ? .4 : 1), 0); // una ronda del 3-7 cuenta como dos series
 // Última vez que se hizo un ejercicio antes de un día
 function lastLog(id, before) { const ds = Object.keys(S.d).filter(d => d < before && setsOf(d, id).length).sort(); const d = ds[ds.length - 1]; return d ? { d, sets: setsOf(d, id) } : null; }
 // Propuesta de peso. Sin historial, uno orientativo. Con historial: si llegaste al tope en todas las series, sube; si te quedaste lejos del mínimo
 // (o has cambiado de objetivo y tocan más repeticiones), baja lo justo.
-function suggest(id, before) {
-  const e = EX[id], l = lastLog(id, before), q = rx(C, id); if (e.bw) return l ? { kg: null, l } : null; if (!l) return { kg: startKg(C, id), first: true };
+// En el 3-7 se usa el peso de unas 12 repeticiones, el 70 % del máximo. Con todo marcado, la próxima vez sube
+function sug37(id, l, m) {
+  const inc = Math.abs(EX[id].inc), k = Math.max(0, ...l.sets.map(x => +x.kg || 0)), was = l.sets.some(x => x.m); if (!k) return { kg: startKg(C, id), l };
+  if (m && was) { const all = ((day(l.d).log || {})[id] || []).length, n = l.sets.length >= all ? k + inc : l.sets.length < all / 2 ? Math.max(inc, k - inc) : k; return { kg: n, up: n > k, down: n < k, l }; }
+  const q = rx(C, id), one = was ? k / .7 : Math.max(...l.sets.map(x => (+x.kg || 0) * (1 + ((+x.r || 0) + 2) / 30))), kg = m ? one * .7 : one / (1 + ((q.r[0] + q.r[1]) / 2 + 2) / 30);
+  return { kg: Math.max(inc, Math.floor(kg / inc + .01) * inc), l, sw: 1 };
+}
+function suggest(id, before, mt) {
+  const e = EX[id], l = lastLog(id, before), q = rx(C, id); if (l && (mt || l.sets.some(x => x.m))) return sug37(id, l, mt); if (e.bw) return l ? { kg: null, l } : null; if (!l) return { kg: startKg(C, id), first: true };
   const help = RX[id] && RX[id][2] === 'h', ks = l.sets.map(x => +x.kg || 0).filter(Boolean); if (!ks.length) return { kg: startKg(C, id), l };
   const kg = help ? Math.min(...ks) : Math.max(...ks), rs = l.sets.filter(x => +x.kg === kg).map(x => +x.r || 0), m = avg(rs), top = l.sets.length >= Math.min(q.s, 2) && l.sets.every(x => +x.r >= q.r[1]), good = kneeState(before) === 'g', inc = Math.abs(e.inc);
   if (help) { const n = top && good ? Math.max(0, kg - inc) : m < q.r[0] - 1.5 ? kg + inc : kg; return { kg: n, up: n < kg, down: n > kg, l }; }
@@ -51,11 +59,11 @@ function creaStat() { let n = 0, tot = 0, all = 0; if (C.crea0) for (let d = C.c
 function progress() { // mejor serie de cada ejercicio por día
   const out = {};
   for (const d of Object.keys(S.d).sort()) for (const id in (S.d[d].log || {})) { const ss = setsOf(d, id); if (!ss.length || !EX[id]) continue;
-    const b = ss.reduce((a, x) => { const v = EX[id].band != null ? (+x.r || 0) + 20 * (x.b ?? EX[id].band) : EX[id].u || EX[id].bw ? +x.r || 0 : e1rm(+x.kg, +x.r) || 0; return v > a.v ? { v, kg: +x.kg || 0, r: +x.r || 0, ...(EX[id].band != null ? { b: x.b ?? EX[id].band } : {}) } : a; }, { v: 0, kg: 0, r: 0 });
+    const b = ss.reduce((a, x) => { const v = EX[id].band != null ? (+x.r || 0) + 20 * (x.b ?? EX[id].band) : EX[id].u || EX[id].bw ? +x.r || 0 : (x.m ? (x.r > 6 ? e1rm(+x.kg, 12) : .01) : e1rm(+x.kg, +x.r)) || 0; return v > a.v ? { v, kg: +x.kg || 0, r: +x.r || 0, ...(EX[id].band != null ? { b: x.b ?? EX[id].band } : {}) } : a; }, { v: 0, kg: 0, r: 0 });
     if (b.v) (out[id] = out[id] || []).push({ d, ...b, vol: ss.reduce((s, x) => s + (+x.kg || 0) * (+x.r || 0), 0) }); }
   return out;
 }
-function groupSets(from, to) { const o = {}; for (let d = from; d <= to; d = addD(d, 1)) for (const id in (day(d).log || {})) { const g = EX[id] && EX[id].g; if (g && g !== 'Movilidad' && g !== 'Cardio') o[g] = (o[g] || 0) + setsOf(d, id).length; } return o; }
+function groupSets(from, to) { const o = {}; for (let d = from; d <= to; d = addD(d, 1)) for (const id in (day(d).log || {})) { const g = EX[id] && EX[id].g; if (g && g !== 'Movilidad' && g !== 'Cardio') o[g] = (o[g] || 0) + nSets(setsOf(d, id)); } for (const g in o) o[g] = Math.round(o[g]); return o; }
 function weeksData(nw) { const out = []; let m = monday(today()); for (let i = nw - 1; i >= 0; i--) { const a = addD(m, -7 * i); if (a < monday(C.start)) continue; const w = { a, torso: 0, leg: 0, plan: 0, water: [], k: [], p: [] };
   for (let j = 0; j < 7; j++) { const d = addD(a, j), p = planOf(S.d, C, d), x = day(d); if (isGym(p.ses)) { w.plan++; if (x.went) w[SES[p.ses].k]++; } if (x.water) w.water.push(x.water); const f = foodSum(d); if (f.k > 800) { w.k.push(f.k); w.p.push(f.p); } } out.push(w); } return out; }
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
@@ -137,7 +145,7 @@ const canSilent = () => AUTH.ever && S.loc.db && navigator.onLine !== false && D
 // El permiso de Google dura una hora. Se renueva solo al abrir o volver a la app, o cuando llevas un rato sin tocarla; nunca en mitad de una sesión.
 let renewing = false, lastAct = 0;
 const netOk = () => fetch('manifest.webmanifest?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then(r => r.ok).catch(() => false);
-const inUse = () => UI.ses || UI.test || UI.lca || UI.sheet || T.el || S.loc.timer || document.hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
+const inUse = () => UI.ses || UI.test || UI.lca || UI.lib || UI.sheet || T.el || S.loc.timer || document.hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
 const setSt = s => { SYNC.st = s; paintSync(); return false; };
 async function renew() {
   if (!S.loc.db || linked() || renewing || DEMO) return false; if (S.loc.key && S.loc.keyDb === S.loc.db && !stale()) return setSt('auth');

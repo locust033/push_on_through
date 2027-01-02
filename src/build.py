@@ -4,7 +4,7 @@ R = pathlib.Path(__file__).resolve().parent.parent
 rd = lambda f: (R / 'src' / f).read_text(encoding='utf-8')
 data = '\n'.join(l for l in rd('data.js').splitlines() if not l.startswith('if (typeof module'))
 script = rd('apps-script.js').replace('\\', '\\\\').replace('`', '\\`').replace('${', '\\${')
-js = '\n'.join([data, rd('versiones.js'), f'const APPS_SCRIPT = `{script}`;', rd('anim.js'), rd('sheet.js'), rd('core.js'), rd('timer.js'), rd('ui.js'), rd('lca.js'), 'boot();'])
+js = '\n'.join([data, rd('versiones.js'), f'const APPS_SCRIPT = `{script}`;', rd('anim.js'), rd('sheet.js'), rd('core.js'), rd('timer.js'), rd('ui.js'), rd('lca.js'), rd('lib.js'), 'boot();'])
 html = f'''<!DOCTYPE html>
 <html lang="es" data-theme="lima" data-mode="light">
 <head>
